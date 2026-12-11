@@ -44,6 +44,8 @@ final class CoreConfig {
         bool(json, "hideCommBadge", Settings.TIMELINE_HIDE_COMM_BADGE, SettingsStatus.hideCommBadge);
         bool(json, "hideHiddenReplies", Settings.TIMELINE_HIDE_HIDDEN_REPLIES, SettingsStatus.hideHiddenReplies);
         bool(json, "deletedQuotes", Settings.DELETED_QUOTES, SettingsStatus.deletedQuotes);
+        bool(json, "unshortUrl", Settings.TIMELINE_UNSHORT_URL, SettingsStatus.unshortenlink);
+        bool(json, "forceHd", Settings.TIMELINE_ENABLE_VID_FORCE_HD, SettingsStatus.enableForceHD);
     }
 
     private static void bool(StringBuilder json, String core, BooleanSetting setting, boolean gate) {

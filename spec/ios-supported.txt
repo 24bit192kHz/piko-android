@@ -1,7 +1,6 @@
 # Settings.java constants the iOS app implements; its settings screen shows exactly these,
 # in the Android screen's sections and order. Everything the shared core decides is here;
-# look-and-feel tweaks are left to NeoFreeBird's own settings on iOS. COUNTRY_X_LOOKUP is
-# Android-only: iOS learns X's answers from the responses X already gets (core: "learned").
+# look-and-feel tweaks are left to NeoFreeBird's own settings on iOS.
 ADS_HIDE_PROMOTED_POSTS
 ADS_HIDE_WHO_TO_FOLLOW
 ADS_HIDE_CREATORS_TO_SUB
@@ -25,6 +24,7 @@ COUNTRY_ALLOW_FOLLOWERS
 COUNTRY_ALLOWED
 COUNTRY_SHOW_FLAGS
 COUNTRY_CLOUD_LOOKUP
+COUNTRY_X_LOOKUP
 COUNTRY_CONTRIBUTE
 HIDE_WITHHELD
 HIDE_UNFOLLOWED_THREADS
@@ -80,3 +80,9 @@ NATIVE_READER_MODE_THEME
 RESET_READER_MODE_CACHE
 VID_NATIVE_DOWNLOADER_SHOW_COPY_ICON
 VID_INLINE_DOWNLOAD_BUTTON
+TIMELINE_UNSHORT_URL
+TIMELINE_ENABLE_VID_FORCE_HD
+AUTO_UPDATE
+UPDATE_CHECK_NOW
+MORE_INFO_ON_PROFILE
+MISC_HIDE_RECOMMENDED_USERS

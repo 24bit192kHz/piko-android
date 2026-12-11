@@ -72,6 +72,12 @@ pub struct Config {
     /// DELETED_QUOTES: a post whose quoted post X left out gets a quote box with this line.
     pub deleted_quotes: bool,
     pub deleted_quote_text: String,
+    /// TIMELINE_UNSHORT_URL: a link shows its full address, not X's shortened text (Android's Urls.unshort,
+    /// done on X's parsed entity; only the iOS response pass reads it here).
+    pub unshort_url: bool,
+    /// TIMELINE_ENABLE_VID_FORCE_HD: a video plays its highest-bitrate mp4 (Android's TimelineEntry.timelineVideos,
+    /// done on the player's variant list; only the iOS response pass reads it here).
+    pub force_hd: bool,
 }
 
 impl Config {
@@ -114,6 +120,8 @@ impl Config {
             typeahead_hidden: HashSet::new(),
             deleted_quotes: false,
             deleted_quote_text: "This Tweet has been deleted.".into(),
+            unshort_url: false,
+            force_hd: false,
         }
     }
 
@@ -229,6 +237,14 @@ impl Config {
                         }
                         b"deletedQuotes" => {
                             c.deleted_quotes = w.member_bool().unwrap_or(c.deleted_quotes);
+                            true
+                        }
+                        b"unshortUrl" => {
+                            c.unshort_url = w.member_bool().unwrap_or(c.unshort_url);
+                            true
+                        }
+                        b"forceHd" => {
+                            c.force_hd = w.member_bool().unwrap_or(c.force_hd);
                             true
                         }
                         b"deletedQuoteText" => {

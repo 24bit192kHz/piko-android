@@ -24,19 +24,17 @@ ADS_HIDE_PROMOTED_TRENDS        nfb:hide_promoted,hide_trends
 ADS_DEL_FROM_DB                 android: X Android's ad cache
 ADS_REMOVE_PREMIUM_UPSELL       nfb:hide_premium_offer
 ADS_HIDDEN_POSTS_LOG            ios: the hidden-posts log's storage (PikoHiddenLog, same format)
-COUNTRY_X_LOOKUP                ios: X's own "based in" answers are learned from the responses X already loads (core "learned")
 HIDE_GROK                       nfb:hide_grok_analyze,hide_grok_create,hide_grok_sidebar
 # Misc
 CUSTOM_SHARING_DOMAIN           nfb:sharing_domain
-MISC_FONT                       ios: no font settings on iOS (user choice: Apple's fonts)
+MISC_FONT                       ios: always Apple's system font, Android's default (PikoFonts.x maps X's Chirp to it); no font setting (user choice)
 MISC_DISABLE_SCREENSHOT_DETECTION nfb:block_screenshot_detection
 MISC_HIDE_FAB                   nfb:hide_tweet_button
 MISC_HIDE_FAB_BTN               nfb:hide_tweet_button
-MISC_HIDE_RECOMMENDED_USERS     nfb:hide_who_to_follow
 MISC_HIDE_VIEW_COUNT            nfb:hide_view_count
 MISC_ROUND_OFF_NUMBERS          nfb:show_unrounded_counts
 MISC_DEBUG_MENU                 nfb:flex_twitter
-MISC_QUICK_SETTINGS_BUTTON      ios: Piko opens from NeoFreeBird's settings (long-press the bird at the top of Home)
+MISC_QUICK_SETTINGS_BUTTON      ios: X for iOS's side menu is SwiftUI built from Swift-only items (no entry can be added); Piko opens from NeoFreeBird's settings (long-press the bird at the top of Home)
 MISC_PAUSE_SEARCH_SUGGESTIONS   nfb:no_history
 MISC_FEATURE_FLAGS              android: X Android feature switches (iOS: NeoFreeBird's Debug page)
 MISC_FEATURE_FLAGS_SEARCH       android: X Android feature switches
@@ -44,8 +42,6 @@ FEATURE_FLAGS                   android: X Android feature switches
 EXPORT_FLAGS                    android: X Android feature switches
 IMPORT_FLAGS                    android: X Android feature switches
 RESET_FLAGS                     android: X Android feature switches
-AUTO_UPDATE                     ios: updates come from the SideStore/AltStore source (ios/altsource.json)
-UPDATE_CHECK_NOW                ios: updates come from the SideStore/AltStore source (ios/altsource.json)
 VOICE_POST                      ios: X for iOS records voice posts itself (the feature Android copies)
 VOICE_POST_BUTTON               ios: X for iOS has its own voice post button
 # Timeline
@@ -56,12 +52,10 @@ TIMELINE_HIDE_LIVETHREADS       nfb:hide_spaces
 TIMELINE_HIDE_BANNER            nfb:hide_timeline_prompts
 TIMELINE_HIDE_BMK_ICON          nfb:hide_bookmark_button
 TIMELINE_SHOW_POLL_RESULTS      nfb:show_poll_results
-TIMELINE_UNSHORT_URL            nfb:block_link_tracking,strip_tracking_params
-MEDIA_HD_UPLOADS                nfb:upload_full_hd_videos
+MEDIA_HD_UPLOADS                nfb:upload_full_hd_videos (videos; Piko also sizes photos at 4096 px on every network tier while it is on, PikoSwitches.x)
 TIMELINE_HIDE_IMMERSIVE_PLAYER  nfb:disable_immersive_scroll
 TIMELINE_HIDE_FORCE_TRANSLATE   nfb:disable_auto_translate
 TIMELINE_ENABLE_VID_AUTO_ADVANCE ios: X for iOS's immersive player already moves on to the next video when one ends (seen 2026-12-10, m83)
-TIMELINE_ENABLE_VID_FORCE_HD    nfb:auto_highest_load
 TIMELINE_SHOW_SENSITIVE_MEDIA   nfb:disable_sensitive_tweet_warnings
 # Premium
 PREMIUM_UNDO_POSTS              nfb:undo_tweet_timeout
@@ -71,7 +65,6 @@ CUSTOM_TIMELINE_TABS            nfb:hide_custom_timelines
 CUSTOM_DEF_REPLY_SORTING        nfb:default_reply_sort
 REPLY_SORTING_LAST_FILTER       nfb:reply_sorting
 CUSTOM_POST_FONT_SIZE           ios: iOS Dynamic Type (no font settings on iOS)
-MORE_INFO_ON_PROFILE            nfb:show_account_location,copy_profile_info
 CHANGE_APP_ICON                 ios: NeoFreeBird's App Icon page
 # Native features
 READER_MODE_KEY                 android: intent extra of Android's reader activity
