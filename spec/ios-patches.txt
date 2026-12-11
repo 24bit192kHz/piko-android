@@ -8,7 +8,7 @@ Block redirecting to X Lite | android: X for Android's redirect to its new UI
 Bring back twitter | ios: build-ios.sh runs NeoFreeBird's rebrand.sh --twitter-branding (Twitter name, blue bird icons, blue launch screen), then twitter-names.py (Twitter in the 43 languages' permission texts and CFBundleName); nfb:restore_twitter_names
 Clear tracking params | nfb:strip_tracking_params
 Custom download folder | ios: downloads go to Photos
-Custom share menu | piko: X for iOS's share sheet is the native share menu; "Native share menu items to hide" removes its Copy link / Share via / Instagram entries (PikoMenu.x); X's chat list in the sheet stays (SwiftUI)
+Custom share menu | piko: X for iOS's share sheet is the native share menu, with Android's items in Android's order: X's Copy link / Share via / chat / Instagram, then Piko's Native downloader, translator, reader mode, allow ads, add muted word, mute quotes and Share Tweet as Image (PikoPostMenu.m); "Native share menu items to hide" removes any of them (PikoMenu.x); X's chat list in the sheet stays (SwiftUI)
 Custom sharing domain | nfb:sharing_domain (NeoFreeBird replaces the host of shared and copied post links with the domain you enter)
 Customise post font size | ios: no font settings on iOS (kept to Apple's text sizes)
 Customize Inline action Bar items | piko: buttons to hide in the timeline's action bar, by X for Android's names mapped to X for iOS's buttons (PikoActionBar.x)
@@ -27,13 +27,13 @@ Handle custom twitter links | piko: links in posts to Android's hosts (vxtwitter
 Hide Community Notes | piko: on the Piko screen
 Hook feature flag | android: X for Android's feature switches
 Legacy share links | piko: X for iOS already names the author in post links; PikoMenu.x puts the author in any other link to the shared post (copy link, share via)
-Native downloader | nfb:download_videos,download_highest_quality
+Native downloader | piko: "Native downloader" in the share sheet on posts with media (PikoPostMenu.m: videos through NeoFreeBird's quality sheet, photos at full size into Photos), as Android's share-menu entry; nfb:download_videos,download_highest_quality
 Native reader mode | piko: share sheet "Reader mode" (PikoReader.m), page built by the shared core (core/src/reader.rs)
 Native translator | piko: "Show translation" in the share sheet (PikoPostMenu.m): the same providers (Google, Google V2, FxTwitter) and target language as Android, the result in an alert with Copy
 Restore legacy follower lists | android: X for Android's list screens
 Rust decision core | piko: the same core, linked into the iOS tweak
 Selectable Text | ios: long press on a profile's name or bio copies it (PikoProfileInfo.x; X's own long press on a bio link goes first); NFB copy_profile_info adds per-field copy in the profile ⋯ menu
-Share Tweet as Image | nfb:tweet_to_image
+Share Tweet as Image | piko: "Share Tweet as Image" at the end of the share sheet renders the post as it is on screen and opens the iOS share sheet with the PNG (PikoPostMenu.m); nfb:tweet_to_image (on by default) also keeps NeoFreeBird's long press on Share
 Show changelogs | ios: no changelog popup (SideStore shows the release notes)
 Show poll results | nfb:show_poll_results
 Steady vertical video size | android: X for Android's video resize glitch

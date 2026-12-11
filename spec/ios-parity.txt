@@ -46,8 +46,6 @@ VOICE_POST                      ios: X for iOS records voice posts itself (the f
 VOICE_POST_BUTTON               ios: X for iOS has its own voice post button
 # Timeline
 NOT_INTERESTED_CLEAR            ios: after Piko picks "This post isn't relevant", X for iOS's row never names the author, so there is no list of authors to forget; X's own Undo stays in the row
-MEDIA_CAROUSEL                  nfb:disable_media_carousel
-MEDIA_CAROUSEL_SMALL            nfb:disable_media_carousel
 TIMELINE_HIDE_LIVETHREADS       nfb:hide_spaces
 TIMELINE_HIDE_BANNER            nfb:hide_timeline_prompts
 TIMELINE_HIDE_BMK_ICON          nfb:hide_bookmark_button
