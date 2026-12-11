@@ -70,59 +70,92 @@ fn str_of<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::as_str).unwrap_or("")
 }
 
+/// A media or avatar URL for the page: https only (nothing else may load or run from it), HTML-escaped.
+fn https_attr(url: &str) -> String {
+    if url.starts_with("https://") { html_encode(url) } else { String::new() }
+}
+
+/// A post id for a link: digits only.
+fn digits(id: &str) -> &str {
+    if !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) { id } else { "" }
+}
+
 fn title(thread: &Value, date: &str, l: &Labels) -> String {
-    let id = str_of(thread, "id");
+    let id = digits(str_of(thread, "id"));
     let author = &thread["author"];
     let name = html_encode(str_of(author, "name"));
     let username = html_encode(str_of(author, "username"));
-    let pic = html_encode(str_of(author, "profileImageUrl"));
+    let pic = https_attr(str_of(author, "profileImageUrl"));
+    let date = html_encode(date);
     let link = format!("https://x.com/{username}/status/{id}");
     let total = thread.get("totalTweets").and_then(Value::as_i64).unwrap_or(0);
     format!(
         " <div class=\"author-block\">\n     <img src=\"{pic}\"alt=\"{name}\"/>\n     <div class=\"author-details\">\n         <span class=\"name\">{name}</span>\n         <a href=\"https://x.com/{username}\" target=\"_blank\">@{username}</a>\n    {gu}\n </div></div>\n <div class=\"news-header\">\n     <div class=\"news-meta\">\n{published}: {date} · {source}: <a href=\"{link}\" target=\"_blank\">X Thread</a>\n     </div>\n     <div class=\"news-meta\">\n{tot}: {total}\n     </div>\n     <div class=\"news-meta\">\n{gp}\n     </div>\n </div>\n",
         gu = grok_icon(&format!("@{username}"), &l.grok_author),
         gp = grok_icon(&link, &l.grok_thread),
-        published = l.published,
-        source = l.source,
-        tot = l.total_posts,
+        published = html_encode(&l.published),
+        source = html_encode(&l.source),
+        tot = html_encode(&l.total_posts),
     )
 }
 
 /// [t.co link of the media, its HTML]
 fn media(video: bool, m: &Value) -> (String, String) {
     let tag = if !video {
-        format!("<img src=\"{}\" alt=\"image.jpg\" /><br/>", html_encode(str_of(m, "src")))
+        format!("<img src=\"{}\" alt=\"image.jpg\" /><br/>", https_attr(str_of(m, "src")))
     } else {
-        let poster = html_encode(str_of(m, "posterUrl"));
-        let url = html_encode(m["sources"][0]["url"].as_str().unwrap_or(""));
+        let poster = https_attr(str_of(m, "posterUrl"));
+        let url = https_attr(m["sources"][0]["url"].as_str().unwrap_or(""));
         format!("   <video controls poster=\"{poster}\"; width=\"320\">\n     <source src=\"{url}\" type=\"video/mp4\" />\n </video><br/>\n")
     };
     (str_of(m, "url").to_string(), format!("<div class=\"media\">{tag}</div><br/>"))
 }
 
+/// The post's text with its t.co links expanded, in one pass over the text (an expansion is never
+/// searched again, so overlapping or empty entries cannot make it grow).
 fn text_of(tweet: &Value) -> String {
-    let mut text = str_of(tweet, "text").to_string();
-    if let Some(Value::Array(urls)) = tweet.get("urls") {
-        for u in urls {
-            text = text.replace(str_of(u, "url"), str_of(u, "expandedUrl"));
-        }
+    let text = str_of(tweet, "text");
+    let mut pairs: Vec<(&str, &str)> = match tweet.get("urls") {
+        Some(Value::Array(urls)) => urls.iter().map(|u| (str_of(u, "url"), str_of(u, "expandedUrl"))).filter(|(u, _)| !u.is_empty()).collect(),
+        _ => Vec::new(),
+    };
+    if pairs.is_empty() {
+        return text.to_string();
     }
-    text
+    pairs.sort_by(|a, b| b.0.len().cmp(&a.0.len()));
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    'scan: while !rest.is_empty() {
+        for (url, expanded) in &pairs {
+            if rest.starts_with(url) {
+                out.push_str(expanded);
+                rest = &rest[url.len()..];
+                continue 'scan;
+            }
+        }
+        let c = rest.chars().next().unwrap();
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    out
 }
 
 fn tweet_html(tweet: &Value, quoted: bool) -> String {
-    let mut content = String::new();
-    if matches!(tweet.get("text"), Some(Value::String(_))) {
-        content = html_encode(&text_of(tweet)) + "<br/>";
-    }
+    // The media's t.co links leave the text before it is escaped; the media's own HTML comes after.
+    let mut text = matches!(tweet.get("text"), Some(Value::String(_))).then(|| text_of(tweet));
+    let mut media_html = String::new();
     for (key, video) in [("photos", false), ("media", true)] {
         if let Some(Value::Array(items)) = tweet.get(key) {
             for m in items {
                 let (tco, html) = media(video, m);
-                content = if tco.is_empty() { content } else { content.replace(&tco, "") } + &html;
+                if let Some(t) = text.as_mut().filter(|_| !tco.is_empty()) {
+                    *t = t.replace(&tco, "");
+                }
+                media_html += &html;
             }
         }
     }
+    let mut content = text.map(|t| html_encode(&t) + "<br/>").unwrap_or_default() + &media_html;
     if let Some(q @ Value::Object(_)) = tweet.get("quoted") {
         content += &tweet_html(q, true);
     }
@@ -132,14 +165,14 @@ fn tweet_html(tweet: &Value, quoted: bool) -> String {
     let author = &tweet["author"];
     let name = html_encode(str_of(author, "name"));
     let username = html_encode(str_of(author, "username"));
-    let id = str_of(tweet, "id");
+    let id = digits(str_of(tweet, "id"));
     format!(
         "<div class=\"quoted-section\">\n     <span class=\"quoted-author\">{name} (@{username})</span><br/>\n     {content}\n<!--      <a href=\"https://x.com/{username}/status/{id}\" target=\"_blank\">Full quoted post</a>-->\n</div><br/>"
     )
 }
 
 fn footer(thread: &Value, l: &Labels) -> String {
-    let id = str_of(thread, "id");
+    let id = digits(str_of(thread, "id"));
     format!(
         "<div class=\"article-footer\">\n{}\n    <a href=\"https://twitter-thread.com/t/{id}\" target=\"_blank\">twitter-thread.com</a>\n</div>\n",
         grok_icon(&format!("https://x.com/dummy/status/{id}"), &l.grok_thread)
@@ -177,7 +210,7 @@ else if (window.webkit && window.webkit.messageHandlers && window.webkit.message
     );
     let button = format!(
         "   <body class=\"{{themeClassName}}\">\n<div class=\"toggle-container\"  onclick=\"copyText()\">{}</div>",
-        l.copy_post
+        html_encode(&l.copy_post)
     );
     Some(
         page(&body)
@@ -215,6 +248,20 @@ mod tests {
         assert!(html.contains("https://x.com/r/status/123"));
         assert!(html.contains("{themeClassName}") || html.contains("toggle-container"));
         assert!(thread_page(br#"{"ok":false,"error":"thread not found"}"#, "", &l).is_none());
+    }
+
+    #[test]
+    fn thread_page_resists_hostile_answers() {
+        let answer = br#"{"thread":{"id":"5","author":{"name":"n","username":"u","profileImageUrl":"javascript:alert(1)"},
+            "tweets":[{"id":"5","text":"a\" b","urls":[{"url":"","expandedUrl":"XX"},{"url":"a","expandedUrl":"aaaa"}],
+              "photos":[{"url":"\"","src":"https://pbs/1.jpg"},{"url":"x","src":"data:text/html,1"}],
+              "quoted":{"id":"9--><script>alert(1)</script>","text":"q","author":{"name":"Q","username":"qq"}}}]}}"#;
+        let html = thread_page(answer, "<b>", &Labels::default()).unwrap();
+        assert!(!html.contains("<script>alert"));
+        assert!(!html.contains("javascript:") && !html.contains("data:text"));
+        assert!(html.contains("<img src=\"https://pbs/1.jpg\""));
+        assert!(html.contains("aaaa b<br/>"));
+        assert!(html.contains("&lt;b&gt;"));
     }
 
     #[test]

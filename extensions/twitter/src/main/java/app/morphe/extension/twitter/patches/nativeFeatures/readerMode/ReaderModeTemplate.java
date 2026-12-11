@@ -297,6 +297,16 @@ public class ReaderModeTemplate {
         + "\n\n" + rest + "\n\n</style></head>";
   }
 
+  /** A post id for a link or script: digits only. */
+  private static String digits(String id) {
+    return id != null && id.matches("\\d+") ? id : "";
+  }
+
+  /** A media or avatar URL: https only, escaped for an attribute. */
+  private static String httpsAttr(String url) {
+    return url != null && url.startsWith("https://") ? TextUtils.htmlEncode(url) : "";
+  }
+
   private static String getHTMLTitle(JSONObject thread) throws Exception {
     String html = "";
     String template = " <div class=\"author-block\">\n" +
@@ -320,14 +330,14 @@ public class ReaderModeTemplate {
         "     </div>\n" +
         " </div>\n";
 
-    String tweetId = thread.getString("id");
+    String tweetId = digits(thread.getString("id"));
     JSONObject author = thread.getJSONObject("author");
     // The display name in particular is fully attacker-controlled (unlike username, Twitter
     // doesn't restrict its characters) and lands straight in this HTML, so escape everything
     // from the author object before it's substituted into the template.
     String name = TextUtils.htmlEncode(author.getString("name"));
     String username = TextUtils.htmlEncode(author.getString("username"));
-    String profilepic = TextUtils.htmlEncode(author.getString("profileImageUrl"));
+    String profilepic = httpsAttr(author.optString("profileImageUrl"));
     String postLink = "https://x.com/" + username + "/status/" + tweetId;
 
     long createdAt = thread.getLong("createdAt");
@@ -354,15 +364,15 @@ public class ReaderModeTemplate {
     String html = "<div class=\"media\">{mediaTag}</div><br/>";
     String mediaTag = "";
     // required to remove pic url.
-    String tco = media.getString("url");
+    String tco = media.optString("url");
 
     // 0= img, 1 = vid
     if (type == 0) {
-      var src = TextUtils.htmlEncode(media.getString("src"));
+      var src = httpsAttr(media.optString("src"));
       mediaTag = "<img src=\"" + src + "\" alt=\"image.jpg\" /><br/>";
     } else {
-      var thumbnail = TextUtils.htmlEncode(media.getString("posterUrl"));
-      var videoUrl = TextUtils.htmlEncode(media.getJSONArray("sources").getJSONObject(0).getString("url"));
+      var thumbnail = httpsAttr(media.optString("posterUrl"));
+      var videoUrl = httpsAttr(media.getJSONArray("sources").getJSONObject(0).optString("url"));
       mediaTag = "   <video controls poster=\"{thumbnail}\"; width=\"320\">\n" +
           "     <source src=\"{videoUrl}\" type=\"video/mp4\" />\n" +
           " </video><br/>\n";
@@ -373,19 +383,32 @@ public class ReaderModeTemplate {
     return new String[] { tco, html.replace("{mediaTag}", mediaTag) };
   }
 
+  /** The text with its t.co links expanded in one pass (an expansion is never searched again). */
   private static String sanitizeText(JSONObject tweet) throws Exception {
     String text = tweet.getString("text");
-    if (!tweet.isNull("urls")) {
-      JSONArray urls = tweet.getJSONArray("urls");
-      for (int i = 0; i < urls.length(); i++) {
-        JSONObject url = urls.getJSONObject(i);
-        String tco = url.getString("url");
-        String expUrl = url.getString("expandedUrl");
-        text = text.replace(tco, expUrl);
-      }
-
+    if (tweet.isNull("urls")) return text;
+    JSONArray urls = tweet.getJSONArray("urls");
+    java.util.List<String[]> pairs = new java.util.ArrayList<>();
+    for (int i = 0; i < urls.length(); i++) {
+      JSONObject url = urls.getJSONObject(i);
+      String tco = url.optString("url");
+      if (!tco.isEmpty()) pairs.add(new String[] { tco, url.optString("expandedUrl") });
     }
-    return text;
+    pairs.sort((a, b) -> b[0].length() - a[0].length());
+    StringBuilder out = new StringBuilder(text.length());
+    int i = 0;
+    scan:
+    while (i < text.length()) {
+      for (String[] p : pairs) {
+        if (text.startsWith(p[0], i)) {
+          out.append(p[1]);
+          i += p[0].length();
+          continue scan;
+        }
+      }
+      out.append(text.charAt(i++));
+    }
+    return out.toString();
   }
 
   private static String getHTMLTweet(JSONObject tweet, boolean quoted)
@@ -394,7 +417,7 @@ public class ReaderModeTemplate {
     String content = "";
 
     if (quoted) {
-      String tweetId = tweet.getString("id");
+      String tweetId = digits(tweet.getString("id"));
       JSONObject author = tweet.getJSONObject("author");
       String name = TextUtils.htmlEncode(author.getString("name"));
       String username = TextUtils.htmlEncode(author.getString("username"));
@@ -410,31 +433,23 @@ public class ReaderModeTemplate {
           .replace("{tweetId}", tweetId);
     }
 
-    if (!tweet.isNull("text")) {
-      // Tweet text is fully attacker-controlled and rendered in a WebView with JavaScript
-      // enabled and a JS-to-Java bridge (see WebAppInterface) - escape it before it becomes HTML.
-      content = TextUtils.htmlEncode(sanitizeText(tweet)) + "<br/>";
-    }
-
-    if (!tweet.isNull("photos")) {
-      JSONArray images = tweet.getJSONArray("photos");
-      for (int i = 0; i < images.length(); i++) {
-        JSONObject item = images.getJSONObject(i);
-        String[] cnt = getHTMLMedia(0, item);
-        String tco = cnt[0];
-        content = content.replace(tco, "") + cnt[1];
+    // Tweet text is fully attacker-controlled and rendered in a WebView with JavaScript
+    // enabled and a JS-to-Java bridge (see WebAppInterface): the media's t.co links leave the
+    // raw text, which is then escaped; the media's own HTML is appended after, never edited.
+    String text = tweet.isNull("text") ? null : sanitizeText(tweet);
+    StringBuilder mediaHtml = new StringBuilder();
+    String[][] kinds = { { "photos", "0" }, { "media", "1" } };
+    for (String[] kind : kinds) {
+      if (tweet.isNull(kind[0])) continue;
+      JSONArray items = tweet.getJSONArray(kind[0]);
+      for (int i = 0; i < items.length(); i++) {
+        String[] cnt = getHTMLMedia(Integer.parseInt(kind[1]), items.getJSONObject(i));
+        if (text != null && !cnt[0].isEmpty()) text = text.replace(cnt[0], "");
+        mediaHtml.append(cnt[1]);
       }
     }
-
-    if (!tweet.isNull("media")) {
-      JSONArray videos = tweet.getJSONArray("media");
-      for (int i = 0; i < videos.length(); i++) {
-        JSONObject item = videos.getJSONObject(i);
-        String[] cnt = getHTMLMedia(1, item);
-        String tco = cnt[0];
-        content = content.replace(tco, "") + cnt[1];
-      }
-    }
+    if (text != null) content = TextUtils.htmlEncode(text) + "<br/>";
+    content += mediaHtml;
 
     if (!tweet.isNull("quoted")) {
       JSONObject quotedTweet = tweet.getJSONObject("quoted");
@@ -445,7 +460,7 @@ public class ReaderModeTemplate {
   }
 
   private static String getHTMLFooter(JSONObject thread) throws Exception {
-    String tweetId = thread.getString("id");
+    String tweetId = digits(thread.getString("id"));
     String postLink = "https://x.com/dummy/status/" + tweetId;
 
     String template = "<div class=\"article-footer\">\n" +
@@ -461,7 +476,7 @@ public class ReaderModeTemplate {
 
     StringBuilder content = new StringBuilder();
     JSONObject thread = threads.getJSONObject("thread");
-    String tweetId = thread.getString("id");
+    String tweetId = digits(thread.getString("id"));
     String title = getHTMLTitle(thread);
     JSONArray tweets = thread.getJSONArray("tweets");
     for (int i = 0; i < tweets.length(); i++) {

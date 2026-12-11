@@ -33,7 +33,8 @@ pub extern "C" fn piko_free_string(s: *mut c_char) {
 #[unsafe(no_mangle)]
 pub extern "C" fn piko_free_bytes(p: *mut u8, len: usize) {
     if !p.is_null() {
-        drop(unsafe { Vec::from_raw_parts(p, len, len) });
+        // Handed out as a boxed slice (exact length = the allocation's layout).
+        drop(unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(p, len)) });
     }
 }
 
@@ -87,13 +88,8 @@ fn hand_out(
         unsafe { *out_effects = give(effects) };
     }
     match new_body {
-        Some(mut v) if !out_body.is_null() && !out_len.is_null() => {
-            v.shrink_to_fit();
-            let mut v = std::mem::ManuallyDrop::new(v);
-            unsafe {
-                *out_len = v.len();
-                *out_body = v.as_mut_ptr();
-            }
+        Some(v) if !out_body.is_null() && !out_len.is_null() => {
+            give_vec(v, out_body, out_len);
             1
         }
         _ => 0,

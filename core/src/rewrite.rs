@@ -12,7 +12,7 @@ use crate::engine::Engine;
 /// The response without the hidden entries, or `None` when
 /// nothing changes (the original bytes are kept then).
 pub fn without_hidden(body: &[u8], engine: &Engine) -> Option<Vec<u8>> {
-    let hides = engine.verdicts.values().any(|h| *h);
+    let hides = engine.hid_this_pass;
     let c = &engine.config;
     let posts = c.hide_comm_notes || c.hide_promote_button || c.hide_comm_badge || c.hide_hidden_replies;
     let tabs = !engine.config.explore_tabs_hidden.is_empty() && memchr::memmem::find(body, b"\"SegmentedTimelines\"").is_some();

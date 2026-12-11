@@ -78,7 +78,24 @@ public class ReaderModeFragment extends Fragment {
         webView.getSettings().setLoadWithOverviewMode(true);
         webView.getSettings().setUseWideViewPort(true);
 
+        // The page is local: no files or content URIs, and links leave for the browser, so the
+        // "Android" bridge never runs on another site.
+        webView.getSettings().setAllowFileAccess(false);
+        webView.getSettings().setAllowContentAccess(false);
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                openOutside(request.getUrl());
+                return true;
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                openOutside(android.net.Uri.parse(url));
+                return true;
+            }
+
             // @Override
             // public void onPageStarted(WebView view, String url, Bitmap favicon) {
             //     progressBar.setVisibility(View.VISIBLE);
@@ -99,14 +116,34 @@ public class ReaderModeFragment extends Fragment {
         return rootView;
     }
 
+    private void openOutside(android.net.Uri uri) {
+        String scheme = uri == null ? null : uri.getScheme();
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return;
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, uri));
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (webView != null) {
+            webView.removeJavascriptInterface("Android");
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroyView();
+    }
+
     private void loadDynamicUrl(String tweetId) {
 
         new Thread(() -> {
             final String finalHtml = ReaderModeUtils.buildHtml(tweetId);
 
             if (isAdded() && getActivity() != null) {
-                getActivity().runOnUiThread(() -> webView.loadDataWithBaseURL(
-                        null, finalHtml, "text/html", "UTF-8", null));
+                getActivity().runOnUiThread(() -> {
+                    if (webView != null) webView.loadDataWithBaseURL(null, finalHtml, "text/html", "UTF-8", null);
+                });
             }
         }).start();
     }

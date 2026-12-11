@@ -106,6 +106,8 @@ pub struct Engine {
     /// whole when it grows past the cap, so a replayed old entry falls back to
     /// the Java path (still the same decision).
     pub verdicts: HashMap<String, bool>,
+    /// The last `pre_parse` hid at least one entry (the iOS rewrite then has entries to drop).
+    pub hid_this_pass: bool,
     /// id → the post it quotes (LRU 20k, as the Java original).
     pub quotes: LruMap<i64, i64>,
     /// Posts hidden here (LRU 20k, as the Java original).
@@ -139,6 +141,7 @@ impl Engine {
             countries: Countries::new(),
             db,
             verdicts: HashMap::new(),
+            hid_this_pass: false,
             quotes: LruMap::new(QUOTES_CAP),
             hidden: LruMap::new(HIDDEN_CAP),
             posts_for_you_modules: HashSet::new(),
@@ -160,6 +163,11 @@ impl Engine {
     /// lookup requests), in the order the Java path would produce them.
     pub fn pre_parse(&mut self, body: &[u8]) -> SideEffects {
         let mut fx = SideEffects::default();
+        self.hid_this_pass = false;
+        // Past the cap the old verdicts go before this response's are written, never after.
+        if self.verdicts.len() > VERDICT_CAP {
+            self.verdicts.clear();
+        }
         // X's own "about this account" answers (any response, entries or not).
         if memchr::memmem::find(body, b"\"account_based_in\"").is_some() {
             self.collect_about(body, &mut fx);
@@ -174,9 +182,6 @@ impl Engine {
         }
         let mut w = Walker::new(body);
         let _ = walk_any(&mut w, self, &mut fx);
-        if self.verdicts.len() > VERDICT_CAP {
-            self.verdicts.clear();
-        }
         fx.lookups = self.lookups.drain().collect();
         fx.countries_changed = std::mem::take(&mut self.countries_changed);
         fx
@@ -647,8 +652,42 @@ impl Engine {
 // Raw JSON walking
 // ---------------------------------------------------------------------- //
 
+/// Nesting deeper than this is skipped whole (serde_json's own limit): the walk recurses on the
+/// thread's stack, and a stack overflow cannot be caught.
+const MAX_DEPTH: u32 = 128;
+
+thread_local! {
+    static DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// One level of the walk; `None` past `MAX_DEPTH`.
+struct Depth;
+
+impl Depth {
+    fn enter() -> Option<Depth> {
+        DEPTH.with(|d| {
+            if d.get() >= MAX_DEPTH {
+                return None;
+            }
+            d.set(d.get() + 1);
+            Some(Depth)
+        })
+    }
+}
+
+impl Drop for Depth {
+    fn drop(&mut self) {
+        DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+    }
+}
+
 /// Walks any JSON value, evaluating every entry-shaped object it finds.
 fn walk_any<'a>(w: &mut Walker<'a>, engine: &mut Engine, fx: &mut SideEffects) -> Option<Value<'a>> {
+    w.peek()?;
+    let Some(_depth) = Depth::enter() else {
+        w.skip_value();
+        return Some(Value::Null);
+    };
     match w.peek()? {
         b'{' => {
             w.pos += 1;
@@ -702,10 +741,13 @@ fn walk_object<'a>(
         _ => {
             // Descend into containers; skip scalars whole.
             match w.peek() {
-                Some(b'{') => {
-                    w.pos += 1;
-                    let _ = walk_object(w, engine, fx);
-                }
+                Some(b'{') => match Depth::enter() {
+                    Some(_depth) => {
+                        w.pos += 1;
+                        let _ = walk_object(w, engine, fx);
+                    }
+                    None => w.skip_value(),
+                },
                 Some(b'[') => {
                     w.pos += 1;
                     let _ = w.array_items(|w| {
@@ -815,6 +857,7 @@ fn handle_content<'a>(
             {
                 fx.logs.push(LogEntry { reason: "Thread started by someone you don't follow".into(), username, text });
                 engine.verdicts.insert(entry_id.to_string(), true);
+                engine.hid_this_pass = true;
             }
         }
     } else if !had_item_content {
@@ -846,6 +889,7 @@ fn evaluate(engine: &mut Engine, entry_id: &str, tweet: Option<TweetView>, fx: &
         hide = true;
     }
     engine.verdicts.insert(entry_id.to_string(), hide);
+    engine.hid_this_pass |= hide;
 }
 
 // ---------------------------------------------------------------------- //
@@ -856,6 +900,10 @@ fn evaluate(engine: &mut Engine, entry_id: &str, tweet: Option<TweetView>, fx: &
 /// the GraphQL `itemContent.tweet_results`, the legacy `content.tweetResult`,
 /// and the one more nesting the legacy timeline puts around both.
 fn tweet_from_container(w: &mut Walker) -> Option<TweetView> {
+    let Some(_depth) = Depth::enter() else {
+        w.skip_value();
+        return None;
+    };
     let mut found = None;
     let _ = w.object_members(|w, key: &JStr| match key.as_bytes() {
         b"tweet_results" | b"tweetResult" => {
@@ -882,6 +930,10 @@ fn tweet_from_container(w: &mut Walker) -> Option<TweetView> {
 /// `quoted_tweet_results`, `retweeted_status_results`):
 /// `{"result": <tweet or visibility wrapper>}`.
 fn tweet_from_results(w: &mut Walker) -> Option<TweetView> {
+    let Some(_depth) = Depth::enter() else {
+        w.skip_value();
+        return None;
+    };
     let mut found = None;
     let _ = w.object_members(|w, key: &JStr| match key.as_bytes() {
         b"result" => {
@@ -897,6 +949,10 @@ fn tweet_from_results(w: &mut Walker) -> Option<TweetView> {
 /// whose inner `tweet` X parses through the same JsonApiTweet mapper (so the
 /// Java hooks see the inner tweet; the wrapper's own fields are ignored).
 fn extract_tweet(w: &mut Walker) -> Option<TweetView> {
+    let Some(_depth) = Depth::enter() else {
+        w.skip_value();
+        return None;
+    };
     let mut tv = TweetView::default();
     let mut legacy_text: Option<String> = None;
     let mut top_text: Option<String> = None;
@@ -993,6 +1049,10 @@ fn user_from_core(w: &mut Walker) -> Option<UserView> {
 /// `core.screen_name` (GraphQL), `legacy.screen_name`, or `screen_name` (v1.5);
 /// relationship and withheld fields from `legacy` or `relationship_perspectives`.
 fn user_of(w: &mut Walker) -> UserView {
+    let Some(_depth) = Depth::enter() else {
+        w.skip_value();
+        return UserView::default();
+    };
     let mut own = UserView::default();
     let mut core_name: Option<String> = None;
     let mut legacy_name: Option<String> = None;
@@ -1176,6 +1236,14 @@ mod tests {
         {"entryId":"who-to-follow-9","content":{"itemContent":{"user_results":{"result":{"core":{"screen_name":"someone"}}}}}},
         {"entryId":"cursor-bottom-0","content":{"entryType":"TimelineTimelineCursor","value":"x"}}
       ]}}]}}"#;
+
+    #[test]
+    fn deep_nesting_is_skipped_not_overflowed() {
+        let mut engine = Engine::new(crate::config::Config::initial(), None);
+        let deep = "[".repeat(100_000) + &"]".repeat(100_000);
+        let body = format!("{{\"instructions\":{deep},\"x\":{}}}", "{\"content\":".repeat(50_000) + "1" + &"}".repeat(50_000));
+        let _ = engine.pre_parse(body.as_bytes());
+    }
 
     #[test]
     fn hides_ads_and_logs_promoted() {

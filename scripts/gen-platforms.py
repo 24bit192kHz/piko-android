@@ -379,9 +379,13 @@ def main():
         for r in rows:
             used.update(x for x in (r[1], r[2]) if x)
     used.update(l for opts in parse_options().values() for _, l in opts if not l.startswith(("x:", "=", "panel:")))
+    # X's own Android strings Piko's iOS screens reuse, from the "bring back Twitter" set (iOS keeps Twitter's names):
+    # the share sheet's title.
+    bring_back = {"share_tweet_sheet_title"}
     en = {}
     for part in ("shared", "twitter"):
         en.update(parse_strings(RES / "values" / part / "strings.xml"))
+    en.update({k: v for k, v in parse_strings(RES / "values" / "twitter-bring-back" / "strings.xml").items() if k in bring_back})
     for d in sorted(p.name for p in RES.iterdir() if p.is_dir() and p.name.startswith("values")):
         lproj = lproj_name(d)
         if lproj is None:
@@ -390,6 +394,9 @@ def main():
         for part in ("shared", "twitter"):
             entries.update(parse_strings(RES / d / part / "strings.xml"))
         entries = {k: v for k, v in entries.items() if k.startswith("piko_") or k in used}
+        bb = RES / d / "twitter-bring-back" / "strings.xml"
+        if bb.exists():  # PikoString falls back to English key by key, so a language may hold only these
+            entries.update({k: v for k, v in parse_strings(bb).items() if k in bring_back})
         if d != "values":
             entries = {k: v for k, v in entries.items() if k in en}
         if entries:

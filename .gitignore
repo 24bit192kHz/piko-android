@@ -138,6 +138,7 @@ bin/
 patches/src/main/resources/twitter/voice/arm64-v8a/
 core/out/
 core/target/
+core/target-denoise/
 gradle.log
 X-*.apk
 X-*.raw.apk
@@ -151,6 +152,7 @@ core/tests/response-*.json
 ios/.cache/
 ios/out/
 ios/Piko/.theos/
+ios/PikoDenoise/.theos/
 ios/Piko/packages/
 ios/selftest/
 ios/Piko/layout/Library/Application Support/Piko.bundle/selftest/

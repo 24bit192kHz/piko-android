@@ -324,7 +324,8 @@ pub extern "system" fn Java_app_morphe_extension_twitter_core_PikoCore_nStoreGet
         out.push_str(",\"src\":");
         json_opt(&rec.source, &mut out);
         out.push_str(",\"acc\":");
-        out.push_str(&(rec.accurate as u8).to_string());
+        // A JSON boolean: Android's optBoolean reads an integer 0 as missing (its default, true).
+        out.push_str(if rec.accurate { "true" } else { "false" });
         out.push(',');
         out.push_str("\"cq\":");
         out.push_str(&rec.cloud_asked_at.to_string());

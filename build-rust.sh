@@ -44,7 +44,7 @@ echo "   $MPP"
 
 # 3. Patch X, the same options as the phone build.
 echo "== morphe: patching X 12.19.1"
-$JAVA_HOME/bin/java -Xmx4g -jar $CLI patch -p "$MPP" -e "Bring back twitter" -e "Export all activities" -d "Dynamic color" \
+$JAVA_HOME/bin/java -Xmx4g -jar $CLI patch -p "$MPP" -e "Bring back twitter" -d "Dynamic color" \
   -e "Custom emoji font" -O "bundledFontPath=\"$A/apple-emoji/apple-color-emoji-96.ttf\"" -e "Spoof client version" "$@" \
   --striplibs=arm64-v8a --keystore=$K --keystore-entry-alias=Morphe --keystore-password= --keystore-entry-password=Morphe \
   -r "$O.result.json" -o "$O.raw.apk" "$A/X-12.19.1-release.0-universal.apkm" > "$O.log" 2>&1

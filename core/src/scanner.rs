@@ -61,7 +61,7 @@ impl<'a> Walker<'a> {
     /// Whether the bytes mention a timeline at all: a cheap rejection test
     /// for responses that cannot contain entries.
     pub fn mentions_entries(b: &[u8]) -> bool {
-        find_sub(b, b"\"entryId\"").is_some() || find_sub(b, b"\"instructions\"").is_some()
+        find_sub(b, b"\"entryId\"").is_some() || find_sub(b, b"\"entry_id\"").is_some() || find_sub(b, b"\"instructions\"").is_some()
     }
 
     fn skip_ws(&mut self) {

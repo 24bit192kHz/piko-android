@@ -433,12 +433,37 @@ public final class Updates {
                 session.fsync(out);
             }
             registerReceiver(c);
+            synchronized (SESSIONS) { SESSIONS.add(id); }
             // UpdateRestart opens the app again once the new version is installed.
             store(c).edit().putLong("restart_at", System.currentTimeMillis()).commit();
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(ACTION).setPackage(c.getPackageName()), flags);
             session.commit(pi.getIntentSender());
         }
+    }
+
+    /** Install sessions this app started: the only ones the status receiver acts on. */
+    private static final java.util.Set<Integer> SESSIONS = new java.util.HashSet<>();
+
+    /**
+     * The installer's "confirm" screen, or null for anything else. Before Android 13 a runtime receiver
+     * is exported, so any app could send it an intent to start: only a system app's activity is started,
+     * for a session this app opened, without URI grants.
+     */
+    private static Intent installerConfirm(Context context, Intent intent) {
+        int session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
+        synchronized (SESSIONS) {
+            if (!SESSIONS.contains(session)) return null;
+        }
+        Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+        if (confirm == null) return null;
+        android.content.pm.ResolveInfo ri = context.getPackageManager().resolveActivity(confirm, 0);
+        if (ri == null || ri.activityInfo == null
+                || (ri.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) return null;
+        confirm.setComponent(new android.content.ComponentName(ri.activityInfo.packageName, ri.activityInfo.name));
+        confirm.removeFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        return confirm;
     }
 
     private static void registerReceiver(Context c) {
@@ -450,12 +475,15 @@ public final class Updates {
                 int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                     // The first update (the app wasn't installed by itself yet): Android asks once.
-                    Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                    Intent confirm = installerConfirm(context, intent);
                     if (confirm == null) return;
                     Activity a = resumed.get();
                     if (a != null) a.startActivity(confirm);
                     else context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } else if (status != PackageInstaller.STATUS_SUCCESS) {
+                    synchronized (SESSIONS) {
+                        if (!SESSIONS.remove(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1))) return;
+                    }
                     if (currentBar != null) currentBar.close();
                     context.getSharedPreferences("piko_updates", Context.MODE_PRIVATE).edit().remove("restart_at").apply();
                     String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);

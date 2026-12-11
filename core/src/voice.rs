@@ -402,9 +402,28 @@ fn gcd(mut a: u32, mut b: u32) -> u32 {
     a
 }
 
+/// Linear interpolation, for rate pairs whose exact kernels would be too large.
+fn resample_linear(x: &[f32], orig: u32, target: u32) -> Vec<f32> {
+    if x.is_empty() {
+        return Vec::new();
+    }
+    let out_len = (x.len() as f64 * target as f64 / orig as f64).ceil() as usize;
+    let step = orig as f64 / target as f64;
+    (0..out_len)
+        .map(|i| {
+            let p = i as f64 * step;
+            let k = p as usize;
+            let f = (p - k as f64) as f32;
+            let a = x[k.min(x.len() - 1)];
+            let b = x[(k + 1).min(x.len() - 1)];
+            a + (b - a) * f
+        })
+        .collect()
+}
+
 /// torchaudio.functional.resample (sinc_interp_hann, lowpass_filter_width 6, rolloff 0.99).
 pub fn resample(x: &[f32], orig: u32, target: u32) -> Vec<f32> {
-    if orig == target {
+    if orig == target || orig == 0 || target == 0 || orig > 384_000 || target > 384_000 {
         return x.to_vec();
     }
     let g = gcd(orig, target);
@@ -413,6 +432,11 @@ pub fn resample(x: &[f32], orig: u32, target: u32) -> Vec<f32> {
     let base = o.min(n) as f64 * 0.99;
     let width = (lpw as f64 * o as f64 / base).ceil() as usize;
     let klen = 2 * width + o;
+    // Rates with no common factor (a file at 44101 Hz) would need one kernel per output phase,
+    // gigabytes of them: those are interpolated linearly instead.
+    if n.checked_mul(klen).is_none_or(|t| t > 1 << 22) {
+        return resample_linear(x, orig, target);
+    }
     let mut kernels = vec![0f32; n * klen];
     let scale = base / o as f64;
     for j in 0..n {
@@ -480,4 +504,12 @@ pub fn plan_keep(pcm: &[f32], sample_rate: u32) -> Option<Vec<[f64; 2]>> {
     };
     let duration = pcm.len() as f64 / sample_rate as f64;
     Some(keep(&plan(&vad.probabilities(pcm16k), duration), duration))
-}
+}#[test]
+    fn coprime_rates_do_not_allocate_gigabytes() {
+        let x = vec![0.5f32; 44101];
+        let y = resample(&x, 44101, 48000);
+        assert_eq!(y.len(), 48000);
+        assert!(resample(&x, 0, 16000).len() == x.len());
+    }
+
+    

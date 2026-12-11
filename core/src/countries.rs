@@ -233,10 +233,16 @@ fn classify(k: &str) -> Option<&'static str> {
 }
 
 /// The country table with the same caches as the Java original.
+/// A cache lock that survives a panic elsewhere (the cache is only an optimisation).
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 pub struct Countries {
     flags: HashMap<String, String>,
-    region_cache: HashMap<String, Option<String>>,
-    flag_cache: HashMap<String, Option<String>>,
+    // Behind their own locks: rows read flags while the engine is only read-locked.
+    region_cache: Mutex<HashMap<String, Option<String>>>,
+    flag_cache: Mutex<HashMap<String, Option<String>>>,
     blocked_decisions: HashMap<String, bool>,
     blocked_list: Vec<String>,
 }
@@ -257,8 +263,8 @@ impl Countries {
         }
         Countries {
             flags,
-            region_cache: HashMap::new(),
-            flag_cache: HashMap::new(),
+            region_cache: Mutex::new(HashMap::new()),
+            flag_cache: Mutex::new(HashMap::new()),
             blocked_decisions: HashMap::new(),
             blocked_list: Vec::new(),
         }
@@ -266,11 +272,11 @@ impl Countries {
 
     /// The kind of region X shows for an account that hides its country, or
     /// `None` for a country. Cached, keyed by the stored text.
-    pub fn region_kind(&mut self, country: &str) -> Option<String> {
+    pub fn region_kind(&self, country: &str) -> Option<String> {
         if country.is_empty() {
             return None;
         }
-        if let Some(kind) = self.region_cache.get(country) {
+        if let Some(kind) = lock(&self.region_cache).get(country) {
             return kind.clone();
         }
         let k = key(country);
@@ -279,33 +285,35 @@ impl Countries {
         } else {
             classify(&k).map(|s| s.to_string())
         };
-        if self.region_cache.len() > 512 {
-            self.region_cache.clear();
+        let mut cache = lock(&self.region_cache);
+        if cache.len() > 512 {
+            cache.clear();
         }
-        self.region_cache.insert(country.to_string(), kind.clone());
+        cache.insert(country.to_string(), kind.clone());
         kind
     }
 
-    pub fn is_region(&mut self, country: &str) -> bool {
+    pub fn is_region(&self, country: &str) -> bool {
         self.region_kind(country).is_some()
     }
 
     /// The flag emoji for a country (or the EU flag for a European region).
-    pub fn flag_for(&mut self, country: &str) -> Option<String> {
+    pub fn flag_for(&self, country: &str) -> Option<String> {
         if country.is_empty() {
             return None;
         }
-        if let Some(f) = self.flag_cache.get(country) {
+        if let Some(f) = lock(&self.flag_cache).get(country) {
             return f.clone();
         }
         let mut flag = self.flags.get(&key(country)).cloned();
         if flag.is_none() && self.region_kind(country).as_deref() == Some(EU) {
             flag = Some("\u{1F1EA}\u{1F1FA}".to_string());
         }
-        if self.flag_cache.len() > 512 {
-            self.flag_cache.clear();
+        let mut cache = lock(&self.flag_cache);
+        if cache.len() > 512 {
+            cache.clear();
         }
-        self.flag_cache.insert(country.to_string(), flag.clone());
+        cache.insert(country.to_string(), flag.clone());
         flag
     }
 
@@ -391,7 +399,7 @@ mod tests {
 
     #[test]
     fn region_kinds() {
-        let mut c = Countries::new();
+        let c = Countries::new();
         assert_eq!(c.region_kind("South Asia").as_deref(), Some(SOUTH_ASIA));
         assert_eq!(c.region_kind("West Asia").as_deref(), Some(WEST_ASIA));
         assert_eq!(c.region_kind("Eastern Europe (Non-EU)").as_deref(), Some(EUROPE_NON_EU));

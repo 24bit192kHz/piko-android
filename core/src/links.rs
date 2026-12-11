@@ -19,7 +19,8 @@ pub fn custom_link(url: &str) -> Option<String> {
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..end];
     let host = authority.rsplit('@').next()?.split(':').next()?.to_ascii_lowercase();
-    if !CUSTOM_HOSTS.iter().any(|h| host.ends_with(h)) {
+    // The host or a subdomain of it (evilfxtwitter.com is neither).
+    if !CUSTOM_HOSTS.iter().any(|h| host == *h || host.strip_suffix(h).is_some_and(|p| p.ends_with('.'))) {
         return None;
     }
     Some(format!("{scheme}://x.com{}", &rest[end..]))
@@ -36,6 +37,7 @@ mod tests {
         assert_eq!(custom_link("http://vxtwitter.com").as_deref(), Some("http://x.com"));
         assert_eq!(custom_link("https://example.com/fxtwitter.com"), None);
         assert_eq!(custom_link("https://x.com/a"), None);
+        assert_eq!(custom_link("https://evilfxtwitter.com/a"), None);
         assert_eq!(custom_link("fxtwitter.com/a"), None);
     }
 }

@@ -224,10 +224,13 @@ public class ReaderModeUtils {
                 }
             }
         } catch (Exception e) {
-            html = ReaderModeTemplate.generateHtml(e.getMessage());
+            html = ReaderModeTemplate.generateHtml(android.text.TextUtils.htmlEncode(String.valueOf(e.getMessage())));
         }
 
-        html = html.replace("{themeClassName}", getReaderModeTheme());
+        // A class name only (a restored backup may hold anything).
+        String theme = getReaderModeTheme();
+        if (theme == null || !theme.matches("[A-Za-z0-9_-]{1,32}")) theme = "light";
+        html = html.replace("{themeClassName}", theme);
         return html;
     }
 

@@ -161,11 +161,11 @@ pub fn country_of(handle: &str) -> Option<String> {
 }
 
 pub fn flag_for(country: &str) -> Option<String> {
-    write().countries.flag_for(country)
+    read().countries.flag_for(country)
 }
 
 pub fn region_kind(country: &str) -> Option<String> {
-    write().countries.region_kind(country)
+    read().countries.region_kind(country)
 }
 
 /// The hide reason muting gives a post at render time (a row bound later), or `None`.
