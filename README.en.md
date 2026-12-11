@@ -4,7 +4,7 @@
 
 Twitter with its original look, the blue bird and the classic design, plus features neither the official app nor upstream Piko has. This fork is built on [Piko](https://github.com/crimera/piko) (v3.11.1) and applied to X 12.19.1. The app and its settings are in English.
 
-**[Download the latest release](../../releases/latest)**
+**[Download](https://24bit192khz.github.io/piko-plus/)**: the page picks the right file for your phone. iPhone: [Piko for iOS](https://github.com/24bit192kHz/piko-ios), from the same rules and core. All files: [latest release](../../releases/latest).
 
 ## Ads and paid partnerships
 
@@ -54,11 +54,12 @@ Twitter with its original look, the blue bird and the classic design, plus featu
 
 ## Install
 
+The [download page](https://24bit192khz.github.io/piko-plus/) detects your device and offers the matching file, plus [Obtainium](https://github.com/ImranR98/Obtainium) for automatic updates; the app also checks for updates itself.
+
 | File | Device |
 |---|---|
 | `X-12.19.1-piko-plus-arm64-v8a.apk` | Most modern phones |
 | `X-12.19.1-piko-plus-armeabi-v7a.apk` | Older 32-bit phones (no noise removal) |
-| `X-12.19.1-piko-plus-x86_64.apk` | Emulators, Waydroid, ChromeOS (no noise removal) |
 | `X-12.19.1-piko-plus-universal.apk` | Any device (largest) |
 | `piko-plus-3.11.1.mpp` | The patch bundle, to patch X 12.19.1 yourself with [Morphe](https://morphe.software) |
 
