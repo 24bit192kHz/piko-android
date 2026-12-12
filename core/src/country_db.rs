@@ -50,7 +50,12 @@ pub struct CountryDb {
     memory: LruMap<String, Record>,
     misses: LruMap<String, ()>,
     followers: std::collections::HashSet<String>,
+    /// Posts deleted from this app (the delete X confirmed), for their pages (newest kept).
+    deleted: std::collections::HashSet<i64>,
 }
+
+/// Android's DeletedQuotes CAP.
+const DELETED_CAP: i64 = 500;
 
 impl CountryDb {
     /// Opens (creating if needed) the same database file the Java helper used.
@@ -65,6 +70,7 @@ impl CountryDb {
         )?;
         // Accounts that follow you (learned from X's responses), for the country filter's exceptions.
         conn.execute("CREATE TABLE IF NOT EXISTS followers (h TEXT PRIMARY KEY)", [])?;
+        conn.execute("CREATE TABLE IF NOT EXISTS deleted_posts (id INTEGER PRIMARY KEY, t INTEGER)", [])?;
         let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0)).unwrap_or(0);
         if version < SCHEMA_VERSION {
             if version < 2 {
@@ -84,11 +90,21 @@ impl CountryDb {
             }
             set
         };
+        let deleted = {
+            let mut set = std::collections::HashSet::new();
+            if let Ok(mut stmt) = conn.prepare("SELECT id FROM deleted_posts") {
+                if let Ok(rows) = stmt.query_map([], |r| r.get::<_, i64>(0)) {
+                    set.extend(rows.filter_map(Result::ok));
+                }
+            }
+            set
+        };
         Ok(CountryDb {
             conn: Mutex::new(conn),
             memory: LruMap::new(MEMORY_CAP),
             misses: LruMap::new(MISS_CAP),
             followers,
+            deleted,
         })
     }
 
@@ -298,6 +314,24 @@ impl CountryDb {
         }
         let _ = self.conn.lock().unwrap().execute("INSERT OR IGNORE INTO followers (h) VALUES (?1)", params![h]);
         true
+    }
+
+    /// A post deleted from this app (kept across launches, the newest 500).
+    pub fn add_deleted(&mut self, id: i64) {
+        if !self.deleted.insert(id) {
+            return;
+        }
+        let conn = self.conn.lock().unwrap();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+        let _ = conn.execute("INSERT OR REPLACE INTO deleted_posts (id, t) VALUES (?1, ?2)", params![id, now]);
+        let _ = conn.execute(
+            "DELETE FROM deleted_posts WHERE id NOT IN (SELECT id FROM deleted_posts ORDER BY t DESC LIMIT ?1)",
+            params![DELETED_CAP],
+        );
+    }
+
+    pub fn is_deleted(&self, id: i64) -> bool {
+        self.deleted.contains(&id)
     }
 
     pub fn is_follower(&self, handle: &str) -> bool {

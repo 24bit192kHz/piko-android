@@ -97,7 +97,7 @@ fn post_fields(m: &mut Map<String, Value>, ctx: &mut Ctx) {
         }
     }
     if c.deleted_quotes && ctx.in_quote == 0 {
-        if let Some(id) = missing_quote(m) {
+        if let Some(id) = missing_quote(m, ctx.engine) {
             // Android's DeletedQuotes: X leaves a deleted quoted post out, apart from its id in the post that
             // quotes it. Given the tombstone X sends for a quoted post it cannot show, the app draws its own
             // quote box with Twitter's old line in it.
@@ -165,8 +165,8 @@ fn post_fields(m: &mut Map<String, Value>, ctx: &mut Ctx) {
 const QUOTES: [&str; 3] = ["quoted_tweet_results", "nested_quoted_tweet_results", "quoted_status_result"];
 
 /// The id of the quoted post a post (in X's GraphQL form, its fields under "legacy") names but X left
-/// out: no quoted post, or one without a result.
-fn missing_quote(m: &Map<String, Value>) -> Option<String> {
+/// out (no quoted post, or one without a result), or that was deleted from this app (X may still send it for a while).
+fn missing_quote(m: &Map<String, Value>, engine: &Engine) -> Option<String> {
     if !m.contains_key("rest_id") {
         return None;
     }
@@ -175,7 +175,8 @@ fn missing_quote(m: &Map<String, Value>) -> Option<String> {
         _ => return None,
     };
     let has = |key: &str| matches!(m.get(key).and_then(|q| q.get("result")), Some(Value::Object(_)));
-    (!has("quoted_tweet_results") && !has("quoted_status_result")).then_some(id)
+    let gone = id.parse::<i64>().is_ok_and(|n| engine.is_deleted(n));
+    (gone || (!has("quoted_tweet_results") && !has("quoted_status_result"))).then_some(id)
 }
 
 /// Where a post carries its author's community role (X for Android's JSON mappers).
@@ -353,6 +354,19 @@ mod tests {
         assert_eq!(third["quoted_tweet_results"]["result"]["__typename"], "TweetTombstone");
         let off = Engine::new(Config::initial().overlay(br#"{"deletedQuotes":false}"#), None);
         assert!(without_hidden(body, &off).is_none());
+    }
+
+    #[test]
+    fn quote_of_post_deleted_here_gets_the_old_line() {
+        let mut e = Engine::new(Config::initial().overlay(br#"{"deletedQuotes":true,"deletedQuoteText":"Gone."}"#), None);
+        let body = br#"{"entries":[{"content":{"tweet_results":{"result":{"__typename":"Tweet","rest_id":"1",
+            "legacy":{"quoted_status_id_str":"2"},
+            "quoted_tweet_results":{"rest_id":"2","result":{"__typename":"Tweet","rest_id":"2","legacy":{"full_text":"old"}}}}}}}]}"#;
+        assert!(without_hidden(body, &e).is_none());
+        e.add_deleted(2);
+        let out: Value = serde_json::from_slice(&without_hidden(body, &e).unwrap()).unwrap();
+        let q = &out["entries"][0]["content"]["tweet_results"]["result"]["quoted_tweet_results"]["result"];
+        assert_eq!(q["tombstone"]["text"]["text"], "Gone.");
     }
 
     #[test]

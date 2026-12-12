@@ -16,7 +16,6 @@ VID_NATIVE_DOWNLOADER           nfb:download_videos
 VID_NATIVE_DOWNLOADER_AUTODOWNLOAD_HIGHEST_VIDEO_RES nfb:download_highest_quality
 VID_NATIVE_DOWNLOADER_SHOW_DOWNLOAD_ICON nfb:download_videos
 VID_NATIVE_DOWNLOADER_SHOW_VARIANTS_ICON nfb:download_highest_quality
-BROWSE_OBJECT                   android: internal
 # Ads and feed (what the core does not decide)
 ADS_HIDE_PROMOTED_TRENDS        nfb:hide_promoted,hide_trends
 ADS_DEL_FROM_DB                 android: X Android's ad cache

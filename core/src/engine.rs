@@ -87,6 +87,8 @@ pub struct SideEffects {
     /// Countries X itself sent (an account's "about" data): (handle, country, accurate).
     /// The apps share these with the cache, as they do X's answers to their own lookups.
     pub learned: Vec<(String, String, bool)>,
+    /// The open conversation's post is known deleted: the app draws the "deleted" line under it (crate::deleted).
+    pub deleted_page: Option<i64>,
 }
 
 /// The country decision for a handle, mirroring `CountryFilter.hideReason`:
@@ -126,6 +128,8 @@ pub struct Engine {
     pub handles: LruMap<i64, String>,
     /// Accounts withheld in your country, by id (newest kept).
     pub withheld: LruMap<i64, ()>,
+    /// Posts deleted from this app when there is no database to keep them in.
+    deleted: HashSet<i64>,
     countries_changed: bool,
 }
 
@@ -150,6 +154,7 @@ impl Engine {
             open_posts: HashSet::new(),
             handles: LruMap::new(ID_CAP),
             withheld: LruMap::new(ID_CAP),
+            deleted: HashSet::new(),
             countries_changed: false,
         }
     }
@@ -298,6 +303,20 @@ impl Engine {
     pub fn own_profile(&mut self, handle: Option<&str>) -> bool {
         let Some(h) = handle.and_then(norm_handle) else { return false };
         self.profile_owner().as_deref() == Some(h.as_str())
+    }
+
+    /// A post deleted from this app, or found gone (crate::deleted).
+    pub fn add_deleted(&mut self, id: i64) {
+        match self.db.as_mut() {
+            Some(db) => db.add_deleted(id),
+            None => {
+                self.deleted.insert(id);
+            }
+        }
+    }
+
+    pub fn is_deleted(&self, id: i64) -> bool {
+        self.db.as_ref().map_or_else(|| self.deleted.contains(&id), |db| db.is_deleted(id))
     }
 
     /// `CountryExceptions.exempt`: the country filter leaves this author alone here.

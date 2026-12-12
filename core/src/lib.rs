@@ -11,6 +11,7 @@ pub mod api;
 pub mod config;
 pub mod countries;
 pub mod country_db;
+pub mod deleted;
 pub mod engine;
 pub mod links;
 pub mod muted;

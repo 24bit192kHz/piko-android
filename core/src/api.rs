@@ -119,8 +119,24 @@ pub fn rewrite_request(url: &str, variables: Option<&str>, body: &[u8]) -> (Opti
     let mut engine = write();
     let saved_screen = screen.map(|s| std::mem::replace(&mut engine.screen, s));
     let added = focal.filter(|id| engine.open_posts.insert(*id));
-    let fx = engine.pre_parse(body);
+    let mut fx = engine.pre_parse(body);
     let out = crate::rewrite::without_hidden(body, &engine);
+    // A deleted post's page (DELETED_QUOTES), on the answer as Piko leaves it.
+    match crate::request::operation_of(url) {
+        Some("ConversationTimeline" | "TweetDetail" | "TweetDetailTimeline") => {
+            // More replies for an open page (a cursor) never hold the post itself.
+            let more = variables
+                .and_then(|v| serde_json::from_str::<serde_json::Value>(v).ok())
+                .is_some_and(|v| v.get("cursor").and_then(|c| c.as_str()).is_some_and(|c| !c.is_empty()));
+            if let (Some(id), false) = (focal, more) {
+                if crate::deleted::conversation(&mut engine, id, out.as_deref().unwrap_or(body)) {
+                    fx.deleted_page = Some(id);
+                }
+            }
+        }
+        Some("DeleteTweet") => crate::deleted::note_delete(&mut engine, variables, body),
+        _ => {}
+    }
     if let Some(s) = saved_screen {
         engine.screen = s;
     }
@@ -176,7 +192,7 @@ pub fn muted_reason(text: Option<&str>, id: i64) -> Option<String> {
 /// The side effects an app applies: `{"logs":[[reason,user,text],…],
 /// "lookups":[handle,…],"learned":[[handle,country,accurate],…],"countriesChanged":true}`; `None` when there are none.
 pub fn side_effects_json(fx: &SideEffects) -> Option<String> {
-    if fx.logs.is_empty() && fx.lookups.is_empty() && !fx.countries_changed && fx.learned.is_empty() {
+    if fx.logs.is_empty() && fx.lookups.is_empty() && !fx.countries_changed && fx.learned.is_empty() && fx.deleted_page.is_none() {
         return None;
     }
     let logs: Vec<serde_json::Value> = fx
@@ -197,6 +213,9 @@ pub fn side_effects_json(fx: &SideEffects) -> Option<String> {
     }
     if fx.countries_changed {
         m.insert("countriesChanged".into(), serde_json::Value::Bool(true));
+    }
+    if let Some(id) = fx.deleted_page {
+        m.insert("deletedPage".into(), serde_json::Value::String(id.to_string()));
     }
     Some(serde_json::Value::Object(m).to_string())
 }
