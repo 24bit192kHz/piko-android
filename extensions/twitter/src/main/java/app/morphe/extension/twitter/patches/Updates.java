@@ -65,7 +65,7 @@ public final class Updates {
 
     /** This build's release (bumped with every release; the release kit checks it against the tag). */
     static String current() {
-        return "3.11.1-plus.21";
+        return "3.11.1-plus.22";
     }
 
     private static boolean enabled() {
@@ -84,6 +84,7 @@ public final class Updates {
     public static void init(Application app) {
         if (installed || app == null) return;
         installed = true;
+        CrashReports.init(app);
         try {
             // A finished update's download is no longer needed.
             File old = apkFile(app);

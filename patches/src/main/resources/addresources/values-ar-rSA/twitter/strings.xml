@@ -247,6 +247,8 @@
     <!-- Logging Settings -->
     <string name="piko_title_logging">Logging</string>
     <string name="piko_pref_server_response_logging">سجل استجابة الخادم</string>
+    <string name="piko_pref_crash_reports">إرسال تقارير الأعطال</string>
+    <string name="piko_pref_crash_reports_desc">إذا توقف التطبيق فجأة، يُرسَل الخطأ ورقم الإصدار عند الفتح التالي لإصلاحه. لا يتضمن أي شيء عنك أو عن حسابك أو منشوراتك.</string>
     <string name="piko_pref_server_response_logging_desc">تسجيل استجابات json المستلمة من الخادم في \'Download/Piko\'</string>
     <string name="piko_pref_server_response_logging_file_overwrite">الكتابة فوق ملف سجل الاستجابة</string>
     <string name="piko_pref_server_response_logging_file_overwrite_desc">مسح بيانات سجل الاستجابة الموجودة عند بدء التشغيل</string>

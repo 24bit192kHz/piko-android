@@ -1451,6 +1451,14 @@ public class ScreenBuilder {
         if (buildCategory)
             category = preferenceCategory(str("piko_title_logging"));
 
+        addPreference(category,
+                helper.switchPreference(
+                        str("piko_pref_crash_reports"),
+                        str("piko_pref_crash_reports_desc"),
+                        Settings.LOG_CRASH
+                )
+        );
+
         if (SettingsStatus.serverResponseLogging) {
             addPreference(category,
                     helper.switchPreference(

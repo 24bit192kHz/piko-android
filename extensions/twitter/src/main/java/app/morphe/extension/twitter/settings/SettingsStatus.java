@@ -529,7 +529,8 @@ public class SettingsStatus {
         return (moreInfoOnProfile || appIconCustomisation || notificationTabCustomisation || searchTabCustomisation || typeaheadCustomisation || exploreTabCustomisation || customPostFontSize || inlineBarCustomisation || navBarCustomisation || sideBarCustomisation || profileTabCustomisation || timelineTabCustomisation || defaultReplySortFilter);
     }
     public static boolean loggingSection() {
-        return (serverResponseLogging || serverResponseLoggingOverwriteFile);
+        // Always shown: it holds the crash-report switch.
+        return true;
     }
 
     public static boolean fontSection() {
