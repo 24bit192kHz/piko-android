@@ -6,12 +6,13 @@
 # "<SETTING> =title <label>": the row's own title, when Android's is X for Android's text (none on iOS).
 # "<SETTING> * =locales": the device's languages (language code → its name), as Android lists Locale's.
 # Not on iOS: label_chat (X for iOS's chat list is SwiftUI inside the sheet, filled after it opens),
-# the downloader/share-as-image/debug entries (not entries of X for iOS's sheet).
+# the native downloader/share-as-image/debug entries (not entries of X for iOS's sheet).
 NATIVE_SHARE_MENU_ITEMS_TO_HIDE copy_tweet_link x:T1Strings_T1Strings/COPY_LINK_ACTION_LABEL
 NATIVE_SHARE_MENU_ITEMS_TO_HIDE share_tweet_sheet_title x:TwitterTweetAnatomy_TwitterTweetAnatomyStrings/SHARE_VIA_ACTION
 NATIVE_SHARE_MENU_ITEMS_TO_HIDE piko_share_image_instagram_stories piko_share_image_instagram_stories
 NATIVE_SHARE_MENU_ITEMS_TO_HIDE piko_title_native_translator x:XServiceLibraries.framework/TwitterSharedStrings_TwitterSharedStrings/TRANSLATION_BUTTON_TITLE
 NATIVE_SHARE_MENU_ITEMS_TO_HIDE piko_title_native_reader_mode piko_title_native_reader_mode
+NATIVE_SHARE_MENU_ITEMS_TO_HIDE piko_pref_external_downloader_text piko_pref_external_downloader_text
 CUSTOM_INLINE_TABS Reply x:T1Strings_T1Strings/KEYBOARD_SHORTCUT_REPLY
 CUSTOM_INLINE_TABS Retweet x:T1Strings_T1Strings/KEYBOARD_SHORTCUT_RETWEET
 CUSTOM_INLINE_TABS Favorite x:T1Strings_T1Strings/KEYBOARD_SHORTCUT_LIKE
@@ -88,3 +89,11 @@ NATIVE_READER_MODE_THEME system x:T1Strings_T1Strings/DARK_MODE_SYSTEM
 NATIVE_READER_MODE_THEME light piko_array_light_mode
 NATIVE_READER_MODE_THEME dim x:XArticles_XArticlesStrings/ARTICLE_READER_TEXT_SETTINGS_THEME_DIM
 NATIVE_READER_MODE_THEME dark x:XArticles_XArticlesStrings/ARTICLE_READER_TEXT_SETTINGS_THEME_BLACK
+CUSTOM_TIMELINE_TABS show_both piko_pref_customisation_timelinetabs_both
+CUSTOM_TIMELINE_TABS hide_forYou piko_pref_customisation_timelinetabs_foryou
+CUSTOM_TIMELINE_TABS hide_following piko_pref_customisation_timelinetabs_following
+VID_NATIVE_DOWNLOADER_FILENAME 1 =username_tweetid
+VID_NATIVE_DOWNLOADER_FILENAME 2 =name_tweetid
+VID_NATIVE_DOWNLOADER_FILENAME 3 =userid_tweetid
+VID_NATIVE_DOWNLOADER_FILENAME 4 =tweetid
+VID_NATIVE_DOWNLOADER_FILENAME 5 =Current timestamp

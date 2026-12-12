@@ -2,18 +2,16 @@
 # iOS covers it. gen-platforms.py fails on any Android setting listed in neither file, so a
 # new Android setting needs a decision here before either app builds.
 #
-#   nfb:<key>[,<key>]  NeoFreeBird's own setting does it (key as in its BHTManager)
+#   nfb:<key>[,<key>]  NeoFreeBird's own setting does it (key as in its BHTSettings registry; !key = inverted,
+#                      action: = the registry button with that action), shown at the Android row's place
 #   ios: <why>         iOS or the iOS port does it another way, or it has no iOS meaning
 #   android: <why>     Android plumbing: storage keys, section headers, X Android internals
 #   gap: <what>        missing on iOS for now
 #
 # Downloads
-VID_PUBLIC_FOLDER               ios: downloads go to Photos
-VID_SUBFOLDER                   ios: downloads go to Photos
+VID_PUBLIC_FOLDER               ios: downloads go to Photos (no top-level folders there); the subfolder is a Photos album
 VID_MEDIA_HANDLE                ios: Photos has no file names
-VID_NATIVE_DOWNLOADER_FILENAME  ios: Photos has no file names
-EXTERNAL_DOWNLOADER             android: hands links to another Android app
-EXTERNAL_DOWNLOADER_PACKAGE_NAME android: hands links to another Android app
+EXTERNAL_DOWNLOADER_PACKAGE_NAME ios: iOS has no package names; the share sheet the item opens picks the downloader app
 VID_NATIVE_DOWNLOADER           nfb:download_videos
 VID_NATIVE_DOWNLOADER_AUTODOWNLOAD_HIGHEST_VIDEO_RES nfb:download_highest_quality
 VID_NATIVE_DOWNLOADER_SHOW_DOWNLOAD_ICON nfb:download_videos
@@ -32,18 +30,12 @@ MISC_DISABLE_SCREENSHOT_DETECTION nfb:block_screenshot_detection
 MISC_HIDE_FAB                   nfb:hide_tweet_button
 MISC_HIDE_FAB_BTN               nfb:hide_tweet_button
 MISC_HIDE_VIEW_COUNT            nfb:hide_view_count
-MISC_ROUND_OFF_NUMBERS          nfb:show_unrounded_counts
+MISC_ROUND_OFF_NUMBERS          nfb:!show_unrounded_counts
 MISC_DEBUG_MENU                 nfb:flex_twitter
-MISC_QUICK_SETTINGS_BUTTON      ios: X for iOS's side menu is SwiftUI built from Swift-only items (no entry can be added); Piko opens from NeoFreeBird's settings (long-press the bird at the top of Home)
+MISC_QUICK_SETTINGS_BUTTON      ios: X for iOS's side menu is SwiftUI built from Swift-only items (no entry can be added); Piko is the first row of X's own Settings (PikoSettingsEntry.m), and long-pressing the bird at the top of Home opens it too
 MISC_PAUSE_SEARCH_SUGGESTIONS   nfb:no_history
-MISC_FEATURE_FLAGS              android: X Android feature switches (iOS: NeoFreeBird's Debug page)
-MISC_FEATURE_FLAGS_SEARCH       android: X Android feature switches
-FEATURE_FLAGS                   android: X Android feature switches
-EXPORT_FLAGS                    android: X Android feature switches
-IMPORT_FLAGS                    android: X Android feature switches
-RESET_FLAGS                     android: X Android feature switches
-VOICE_POST                      ios: X for iOS records voice posts itself (the feature Android copies)
-VOICE_POST_BUTTON               ios: X for iOS has its own voice post button
+MISC_FEATURE_FLAGS              ios: the Feature flags page (PikoFeatureFlags.m), applied by PikoSwitches.x
+MISC_FEATURE_FLAGS_SEARCH       ios: the switch names X reads (PikoSwitches.x), for the Feature flags search
 # Timeline
 NOT_INTERESTED_CLEAR            ios: after Piko picks "This post isn't relevant", X for iOS's row never names the author, so there is no list of authors to forget; X's own Undo stays in the row
 TIMELINE_HIDE_LIVETHREADS       nfb:hide_spaces
@@ -53,29 +45,24 @@ TIMELINE_SHOW_POLL_RESULTS      nfb:show_poll_results
 MEDIA_HD_UPLOADS                nfb:upload_full_hd_videos
 TIMELINE_HIDE_IMMERSIVE_PLAYER  nfb:disable_immersive_scroll
 TIMELINE_HIDE_FORCE_TRANSLATE   nfb:disable_auto_translate
-TIMELINE_ENABLE_VID_AUTO_ADVANCE ios: X for iOS's immersive player already moves on to the next video when one ends (seen 2026-12-10, m83)
 TIMELINE_SHOW_SENSITIVE_MEDIA   nfb:disable_sensitive_tweet_warnings
 # Premium
 PREMIUM_UNDO_POSTS              nfb:undo_tweet_timeout
-PREMIUM_NAVBAR                  nfb:tab_bar_theming
+PREMIUM_NAVBAR                  nfb:showCustomTabBarVC:
 # Customise
-CUSTOM_TIMELINE_TABS            nfb:hide_custom_timelines
 CUSTOM_DEF_REPLY_SORTING        nfb:default_reply_sort
-REPLY_SORTING_LAST_FILTER       nfb:reply_sorting
-CUSTOM_POST_FONT_SIZE           ios: iOS Dynamic Type (no font settings on iOS)
+REPLY_SORTING_LAST_FILTER       ios: Android's remembered sort; iOS sets the sort X opens with via NeoFreeBird's default reply sort (Customisation)
+CUSTOM_POST_FONT_SIZE           ios: X for iOS's own Font size slider (Settings > Accessibility, display, and languages > Display), the post text size
 CHANGE_APP_ICON                 ios: NeoFreeBird's App Icon page
 # Native features
 READER_MODE_KEY                 android: intent extra of Android's reader activity
 SHARE_IMAGE_ENABLED             nfb:tweet_to_image
-SHARE_IMAGE_AUTOCLEANUP         android: cleans the shared image file
 # Fonts (no font settings on iOS: user choice)
-ADD_FONT                        ios: no font settings on iOS
-DELETE_FONT                     ios: no font settings on iOS
-ADD_EMOJI_FONT                  ios: no font settings on iOS
-DELETE_EMOJI_FONT               ios: no font settings on iOS
+ADD_FONT                        ios: NeoFreeBird's custom font pickers (custom_fonts, regular and bold, in Customization) use an installed font; iOS cannot load a .ttf file into the app
+DELETE_FONT                     ios: turning custom_fonts off (or re-picking) clears the font; there is no font file to delete
+ADD_EMOJI_FONT                  ios: not supported, Apple Color Emoji is kept (no emoji font hook on iOS)
+DELETE_EMOJI_FONT               ios: not supported, Apple Color Emoji is kept (no emoji font hook on iOS)
 # Backup, logging, about
-LOG_RES                         android: response logging for debugging
-LOG_RES_OVRD                    android: response logging for debugging
 PATCH_INFO                      ios: the About section of the Piko screen
 APP_VERSION                     ios: the About section of the Piko screen
 PIKO_PATCHES                    android: list of applied patches
