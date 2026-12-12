@@ -1,0 +1,8 @@
+# Settings whose default differs on iOS (gen-platforms.py → PikoSettings.gen.m). Android's Settings.java
+# stays the place for every other default. Format: SETTING true|false   (a reason in a comment above it)
+
+# X for iOS's action bar is 18.7 pt tall with ~31 pt wide buttons; with Piko's two buttons added each
+# button gets too little room to hit. On iOS the post's media opens the download on a long press instead
+# (PikoDownloadButton.x), and "Not interested" is in X's own post menu; both buttons stay as switches.
+VID_INLINE_DOWNLOAD_BUTTON false
+NOT_INTERESTED_BUTTON false
