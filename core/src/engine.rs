@@ -485,6 +485,11 @@ impl Engine {
         if self.screen == Screen::Bookmarks {
             return None;
         }
+        // The post whose page is open is always shown, whatever would hide it elsewhere (its country,
+        // an ad label, a reply to a post hidden earlier): its page would otherwise come up empty.
+        if shown.id.is_some_and(|id| self.open_posts.contains(&id)) {
+            return None;
+        }
         let ads_hiding = self.config.hide_paid_partnership || self.config.hide_ad_label;
         let mut reason = if ads_hiding { self.ad_reason(shown) } else { None };
         if reason.is_none() {
@@ -1243,6 +1248,21 @@ mod tests {
         let deep = "[".repeat(100_000) + &"]".repeat(100_000);
         let body = format!("{{\"instructions\":{deep},\"x\":{}}}", "{\"content\":".repeat(50_000) + "1" + &"}".repeat(50_000));
         let _ = engine.pre_parse(body.as_bytes());
+    }
+
+    #[test]
+    fn open_post_is_never_hidden() {
+        // 500 answers 100. With 100 hidden earlier (say on Home), 500 goes too, except on 500's own page.
+        let mut engine = engine_with(Config::initial());
+        engine.remember_hidden(100);
+        engine.pre_parse(HOME.as_bytes());
+        assert!(*engine.verdicts.get("tweet-500").unwrap());
+        let mut engine = engine_with(Config::initial());
+        engine.remember_hidden(100);
+        engine.open_posts.insert(500);
+        engine.pre_parse(HOME.as_bytes());
+        assert!(!*engine.verdicts.get("tweet-500").unwrap());
+        assert!(*engine.verdicts.get("tweet-300").unwrap()); // other posts on the page are still filtered
     }
 
     #[test]

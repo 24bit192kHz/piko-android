@@ -298,6 +298,8 @@ public final class CountryFilter {
         @SuppressWarnings("unchecked")
         ArrayList<View> headers = (ArrayList<View>) row.getTag(TAG_HEADERS);
         if (headers == null) return null;
+        // The post whose page is open is always shown (the core keeps it the same way).
+        if (app.morphe.extension.twitter.patches.MutedWords.holdsOpenPost(row)) return null;
         for (int i = 0, n = headers.size(); i < n; i++) {
             View header = headers.get(i);
             Object handle = header.getTag(TAG_HANDLE);

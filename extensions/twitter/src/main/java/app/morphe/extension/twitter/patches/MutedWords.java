@@ -334,6 +334,18 @@ public final class MutedWords {
         }
     }
 
+    /** Whether {@code row} shows a post whose own page is open (its action bar is inside the row). */
+    public static boolean holdsOpenPost(View row) {
+        if (row == null || openPosts.isEmpty()) return false;
+        for (Map.Entry<View, Long> e : DislikeButton.barsSnapshot()) {
+            if (!isOpen(e.getValue())) continue;
+            for (android.view.ViewParent p = e.getKey().getParent(); p != null; p = p.getParent()) {
+                if (p == row) return true;
+            }
+        }
+        return false;
+    }
+
     private static final java.util.regex.Pattern STATUS = java.util.regex.Pattern.compile("/status(?:es)?/(\\d+)");
 
     /** The post a post page shows, from its intent: X's argument, or the link it was opened with. */
