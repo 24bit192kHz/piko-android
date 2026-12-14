@@ -335,6 +335,11 @@ public final class MutedWords {
         }
     }
 
+    /** Whether any post page is open. */
+    public static boolean anyOpen() {
+        return !openPosts.isEmpty();
+    }
+
     /** Whether a post page for this post is open. */
     public static boolean isOpenPost(Long id) {
         return !openPosts.isEmpty() && isOpen(id);
@@ -365,12 +370,16 @@ public final class MutedWords {
         try {
             long id = intent.getLongExtra("timeline_arg_tweet_id", -1L);
             if (id > 0) return id;
+            // A post shared in X Chat opens its page with this one.
+            id = intent.getLongExtra("extra_tweet_id", -1L);
+            if (id > 0) return id;
             Bundle extras = intent.getExtras();
             if (extras != null) {
                 for (String key : extras.keySet()) {
                     Object v = extras.get(key);
                     if (v instanceof Bundle) {
                         long nested = ((Bundle) v).getLong("timeline_arg_tweet_id", -1L);
+                        if (nested <= 0) nested = ((Bundle) v).getLong("extra_tweet_id", -1L);
                         if (nested > 0) return nested;
                     }
                 }

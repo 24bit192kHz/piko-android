@@ -127,9 +127,24 @@ public class SponsoredPosts {
         ParseState state = parseState.get();
         if (state.depth > 0) state.depth--;
         if (jsonApiTweet == null) return;
-        if (state.depth == 0) state.outer = jsonApiTweet;
-        else if (state.depth == 1) state.child = jsonApiTweet;
+        if (state.depth == 0) {
+            state.outer = jsonApiTweet;
+            // A post page's own post can come in its own answer (X Chat's shared posts do), not as a
+            // timeline entry: its authors are noted here too.
+            if (MutedWords.anyOpen()) noteOpen(jsonApiTweet, state.child);
+        } else if (state.depth == 1) state.child = jsonApiTweet;
         else if (state.depth == 2) state.grandchild = jsonApiTweet;
+    }
+
+    private static void noteOpen(Object tweet, Object nested) {
+        try {
+            Long id = getId(tweet);
+            if (!MutedWords.isOpenPost(id)) return;
+            app.morphe.extension.twitter.patches.country.CountryExceptions.openPostAuthors(id, getUsername(tweet),
+                    nested == null ? null : getUsername(nested));
+        } catch (Throwable t) {
+            PikoUtils.logger(t);
+        }
     }
 
     /**
