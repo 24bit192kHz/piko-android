@@ -131,22 +131,109 @@ public final class AdvancedSearch {
         empty.post(() -> empty.getViewTreeObserver().removeOnPreDrawListener(l));
     }
 
-    /** Injection point: the list got content; the form goes away with the empty state. */
+    /**
+     * Injection point: the list got content; the form goes away with the empty state. Not while
+     * that content shows nothing (Explore entries Piko hides leave rows of no height): then the
+     * page would stay blank, so the form stays until the list shows a real row.
+     */
     public static void onEmptyHidden(View empty) {
         if (DEBUG) log("hidden " + System.identityHashCode(empty));
         if (empty == null) return;
         Object watch = empty.getTag(TAG_WATCH);
         if (watch instanceof ViewTreeObserver.OnPreDrawListener) stopWatching(empty, (ViewTreeObserver.OnPreDrawListener) watch);
         View form = formFor(empty);
-        if (form != null && form.getVisibility() != View.GONE) {
-            form.setVisibility(View.GONE);
-            empty.setAlpha(1f);
-            Context c = empty.getContext();
-            View title = empty.findViewById(id(c, "id", "empty_title"));
-            if (title != null) title.setVisibility(View.VISIBLE);
-            View desc = empty.findViewById(id(c, "id", "empty_desc"));
-            if (desc != null) desc.setVisibility(View.VISIBLE);
+        if (form == null || form.getVisibility() == View.GONE) return;
+        View list = listFor(empty);
+        if (list == null) {
+            hideForm(empty, form);
+            return;
         }
+        if (form.getTag(TAG_LIST_WATCH) != null) return;
+        ViewTreeObserver.OnGlobalLayoutListener[] holder = new ViewTreeObserver.OnGlobalLayoutListener[1];
+        holder[0] = () -> settle(empty, form, list, holder[0]);
+        form.setTag(TAG_LIST_WATCH, holder[0]);
+        list.getViewTreeObserver().addOnGlobalLayoutListener(holder[0]);
+        empty.post(() -> settle(empty, form, list, holder[0]));
+    }
+
+    private static final int TAG_LIST_WATCH = 0x70696b0b;
+    private static final int TAG_FORCED = 0x70696b0c;
+
+    private static void settle(View empty, View form, View list, ViewTreeObserver.OnGlobalLayoutListener l) {
+        try {
+            if (form.getTag(TAG_LIST_WATCH) != l) return;
+            if (empty.getVisibility() == View.VISIBLE) { // the list is empty again: the form is shown as before
+                stopListWatch(form, list, l);
+                return;
+            }
+            if (listShowsRows(list)) {
+                stopListWatch(form, list, l);
+                hideForm(empty, form);
+                return;
+            }
+            // Nothing to see in the list: the form stays, with the containers the list hid around it.
+            form.setVisibility(View.VISIBLE);
+            for (ViewParent p = form.getParent(); p instanceof View; p = p.getParent()) {
+                View v = (View) p;
+                if (v == list.getParent()) break;
+                if (v.getVisibility() != View.VISIBLE) {
+                    v.setTag(TAG_FORCED, v.getVisibility());
+                    v.setVisibility(View.VISIBLE);
+                }
+            }
+        } catch (Throwable t) {
+            stopListWatch(form, list, l);
+            PikoUtils.logger(t);
+        }
+    }
+
+    private static void stopListWatch(View form, View list, ViewTreeObserver.OnGlobalLayoutListener l) {
+        form.setTag(TAG_LIST_WATCH, null);
+        list.post(() -> list.getViewTreeObserver().removeOnGlobalLayoutListener(l));
+    }
+
+    /** The page's list (android:id/list) next to the empty state. */
+    private static View listFor(View empty) {
+        ViewParent p = empty.getParent();
+        for (int i = 0; i < 5 && p instanceof ViewGroup; i++, p = p.getParent()) {
+            View list = ((ViewGroup) p).findViewById(android.R.id.list);
+            if (list instanceof ViewGroup) return list;
+        }
+        return null;
+    }
+
+    /** A row with a height that isn't the list's loading footer. */
+    private static boolean listShowsRows(View list) {
+        if (!(list instanceof ViewGroup) || !list.isShown()) return false;
+        ViewGroup g = (ViewGroup) list;
+        Context c = list.getContext();
+        int footer = id(c, "id", "footer_text");
+        int min = dp(c, 8);
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View row = g.getChildAt(i);
+            if (row.getVisibility() != View.VISIBLE || row.getHeight() < min) continue;
+            if (footer != 0 && row.findViewById(footer) != null) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private static void hideForm(View empty, View form) {
+        form.setVisibility(View.GONE);
+        for (ViewParent p = form.getParent(); p instanceof View; p = p.getParent()) {
+            View v = (View) p;
+            Object was = v.getTag(TAG_FORCED);
+            if (was instanceof Integer) {
+                v.setTag(TAG_FORCED, null);
+                v.setVisibility((Integer) was);
+            }
+        }
+        empty.setAlpha(1f);
+        Context c = empty.getContext();
+        View title = empty.findViewById(id(c, "id", "empty_title"));
+        if (title != null) title.setVisibility(View.VISIBLE);
+        View desc = empty.findViewById(id(c, "id", "empty_desc"));
+        if (desc != null) desc.setVisibility(View.VISIBLE);
     }
 
     private static int id(Context c, String type, String name) {
@@ -291,6 +378,8 @@ public final class AdvancedSearch {
 
         ScrollView scroll = new ScrollView(c);
         scroll.setFillViewport(true);
+        // The form scrolls under its own header; the top bar with the search box stays.
+        scroll.setNestedScrollingEnabled(false);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         // Room at the end for the compose button and the bottom tabs (the page reaches under them).
@@ -371,7 +460,22 @@ public final class AdvancedSearch {
                 return false;
             });
         }
+        // A field's focus (the keyboard making room) scrolls X's top bar with the search box away and
+        // nothing brings it back: while the form is on screen the bar stays open.
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            if (root.isShown() && root.getGlobalVisibleRect(RECT_FORM)) expandTopBar(root);
+        });
         return root;
+    }
+
+    private static final android.graphics.Rect RECT_FORM = new android.graphics.Rect();
+
+    private static void expandTopBar(View view) {
+        try {
+            View bar = view.getRootView().findViewById(id(view.getContext(), "id", "app_bar"));
+            if (bar != null && bar.getTop() < 0) bar.getClass().getMethod("setExpanded", boolean.class, boolean.class).invoke(bar, true, false);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static TextView text(Context c, String s, float sp, boolean bold, int color) {

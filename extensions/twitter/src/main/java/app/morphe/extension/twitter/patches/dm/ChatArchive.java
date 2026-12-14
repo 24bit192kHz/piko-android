@@ -182,6 +182,173 @@ public final class ChatArchive {
 
     // endregion
 
+    // region the inbox filter menu (All, Unread, Direct, Groups, Requests, ... + Archived chats)
+
+    /** Marks Piko's "Archived chats" row: X's category row for Requests with this count. */
+    private static final int MARKER = -1729;
+    private static final ThreadLocal<Object> labelFor = new ThreadLocal<>();
+    private static final Object PILL = new Object();
+
+    /**
+     * Injection point: the filter menu's state is built from its rows. Piko's row goes after Requests, and
+     * while the archive is shown it is the selected one.
+     */
+    public static List<?> menuItems(List<?> items) {
+        if (items == null || items.isEmpty()) return items;
+        try {
+            List<Object> out = new ArrayList<>(items.size() + 1);
+            boolean added = false;
+            for (Object item : items) {
+                Object action = fieldOfType(item, Object.class, "action");
+                Object category = action == null ? null : enumIn(action);
+                if (category != null && showArchived && isSelected(item)) item = copyRow(item, action, false);
+                out.add(item);
+                if (!added && category != null && "Requests".equals(((Enum<?>) category).name())) {
+                    Object marker = action.getClass().getConstructor(category.getClass(), int.class, boolean.class)
+                            .newInstance(category, MARKER, false);
+                    out.add(copyRow(item, marker, showArchived));
+                    added = true;
+                }
+            }
+            return added ? out : items;
+        } catch (Throwable t) {
+            PikoUtils.logger(t);
+            return items;
+        }
+    }
+
+    /** Injection point: a menu event. Piko's row shows the archive (and closes the menu); X's rows leave it. */
+    public static Object dropdownEvent(Object event) {
+        try {
+            Object action = null;
+            for (Field f : event.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                action = f.get(event);
+            }
+            if (action == null || enumIn(action) == null) return event;
+            if (isMarker(action)) {
+                main.post(() -> {
+                    Activity a = resumed.get();
+                    if (archived().length() == 0) {
+                        if (a != null) toast(a, text("No archived chats", "لا توجد محادثات مؤرشفة"));
+                        return;
+                    }
+                    showArchived = true;
+                    refresh();
+                });
+                Object dismiss = dismissEvent(event);
+                return dismiss != null ? dismiss : event;
+            }
+            if (showArchived) {
+                showArchived = false;
+                refresh();
+            }
+        } catch (Throwable t) {
+            PikoUtils.logger(t);
+        }
+        return event;
+    }
+
+    /** Injection point: a menu row's text is drawn from its action (its label is asked for next). */
+    public static void menuAction(Object action) {
+        try {
+            labelFor.set(action != null && isMarker(action) ? action : null);
+        } catch (Throwable t) {
+            labelFor.set(null);
+        }
+    }
+
+    /** Injection point: the menu's button asks for the selected category's label. */
+    public static void pill() {
+        labelFor.set(PILL);
+    }
+
+    /** Injection point: a category's label; null leaves X's. */
+    public static String label() {
+        Object what = labelFor.get();
+        labelFor.set(null);
+        if (what == null) return null;
+        if (what == PILL) return showArchived ? text("Archived", "المؤرشفة") : null;
+        return text("Archived chats", "المحادثات المؤرشفة") + count();
+    }
+
+    private static boolean isMarker(Object action) throws Exception {
+        for (Field f : action.getClass().getDeclaredFields()) {
+            if (f.getType() == int.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                f.setAccessible(true);
+                return f.getInt(action) == MARKER;
+            }
+        }
+        return false;
+    }
+
+    /** The category enum a category row's action holds, or null for Settings / Mark all as read. */
+    private static Object enumIn(Object action) throws Exception {
+        for (Field f : action.getClass().getDeclaredFields()) {
+            if (f.getType().isEnum() && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                f.setAccessible(true);
+                return f.get(action);
+            }
+        }
+        return null;
+    }
+
+    private static boolean isSelected(Object row) throws Exception {
+        for (Field f : row.getClass().getDeclaredFields()) {
+            if (f.getType() == boolean.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                f.setAccessible(true);
+                return f.getBoolean(row);
+            }
+        }
+        return false;
+    }
+
+    /** A clickable row like {@code row} with another action and selection (same background). */
+    private static Object copyRow(Object row, Object action, boolean selected) throws Exception {
+        float alpha = 0f;
+        for (Field f : row.getClass().getDeclaredFields()) {
+            if (f.getType() == float.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                f.setAccessible(true);
+                alpha = f.getFloat(row);
+            }
+        }
+        for (java.lang.reflect.Constructor<?> c : row.getClass().getConstructors()) {
+            Class<?>[] p = c.getParameterTypes();
+            if (p.length == 3 && p[1] == boolean.class && p[2] == float.class) return c.newInstance(action, selected, alpha);
+        }
+        throw new NoSuchMethodException("menu row constructor");
+    }
+
+    private static Object fieldOfType(Object o, Class<?> type, String hint) throws Exception {
+        for (Field f : o.getClass().getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+            f.setAccessible(true);
+            return f.get(o);
+        }
+        return null;
+    }
+
+    /** X's "close the menu" event (an object of the event's sealed parent printing DismissRequested). */
+    private static Object dismissEvent(Object event) {
+        Class<?> parent = event.getClass().getSuperclass();
+        if (parent == null) return null;
+        for (Class<?> c : parent.getDeclaredClasses()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType() != c) continue;
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(null);
+                    if (v != null && "DismissRequested".equals(v.toString())) return v;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    // endregion
+
     // region the long-press menu
 
     /** Injection point: the inbox row's "menu closed" callback, just before {@link #onRow}. */
