@@ -111,6 +111,8 @@ public final class CountryFilter {
         List<String> blocked = CountrySettings.blocked();
         if (handle == null || blocked.isEmpty()) return null;
         try {
+            // The post a post page was opened for (and the post it quotes) is always shown there.
+            if (CountryExceptions.openPostAuthor(handle, screen)) return null;
             if (app.morphe.extension.twitter.core.PikoCore.loaded()) {
                 // The core decides (exceptions included), on the row's own screen: the same decision the iOS app makes.
                 Object[] d = CountryExceptions.describe(screen);

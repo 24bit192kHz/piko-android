@@ -168,6 +168,24 @@ public class SponsoredPosts {
     // endregion
 
     /**
+     * The entry's post ({@link #takeEntryTweet()} just returned it) is the post whose page is open:
+     * its author, and the author of the post it quotes, are never hidden on that page. The rows are
+     * drawn after this, so no rule that goes by author can hide the post its page was opened for.
+     */
+    public static void noteIfOpen(Object tweet) {
+        if (tweet == null) return;
+        try {
+            Long id = getId(tweet);
+            if (!MutedWords.isOpenPost(id)) return;
+            Object quoted = parseState.get().quoted;
+            app.morphe.extension.twitter.patches.country.CountryExceptions.openPostAuthors(id, getUsername(tweet),
+                    quoted == null ? null : getUsername(quoted));
+        } catch (Throwable t) {
+            PikoUtils.logger(t);
+        }
+    }
+
+    /**
      * Whether a post should be removed from the timeline: it is an ad, or it quotes one (the post
      * {@link #takeEntryTweet()} just returned). Ads from allowed accounts are kept.
      */

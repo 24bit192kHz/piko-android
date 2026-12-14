@@ -34,7 +34,9 @@ import app.morphe.extension.twitter.settings.Settings;
  * <li>accounts that follow you: X says so in every user it sends ({@code followed_by}), so they are remembered as
  * X's answers arrive, with no request of their own, and stay remembered;</li>
  * <li>an account's own posts on its profile (you went there to see them);</li>
- * <li>your bookmarks (you saved them).</li>
+ * <li>your bookmarks (you saved them);</li>
+ * <li>on a post's own page, its author and the author of the post it quotes (you opened it: from a link, a
+ * message, a notification).</li>
  * </ul>
  */
 public final class CountryExceptions {
@@ -50,6 +52,13 @@ public final class CountryExceptions {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, String> eldest) {
             return size() > ID_CAP;
+        }
+    });
+    /** Open post -> its author and the quoted post's author (lowercase): never hidden on that post's page. */
+    private static final Map<Long, Set<String>> openAuthors = Collections.synchronizedMap(new LinkedHashMap<Long, Set<String>>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Set<String>> eldest) {
+            return size() > 64;
         }
     });
     private static volatile WeakReference<Activity> top = new WeakReference<>(null);
@@ -314,6 +323,44 @@ public final class CountryExceptions {
         return describe(screen != null ? activityOf(screen) : current());
     }
 
+    /** A post page was opened with a link that names the author: known before X's answer comes. */
+    public static void openPostLink(long id, String handle) {
+        addOpenAuthors(id, handle, null);
+    }
+
+    /** X's answer for an open post page held the post: its author and the quoted post's author. */
+    public static void openPostAuthors(long id, String author, String quotedAuthor) {
+        addOpenAuthors(id, author, quotedAuthor);
+    }
+
+    private static void addOpenAuthors(long id, String a, String b) {
+        String ha = norm(a), hb = norm(b);
+        if (ha == null && hb == null) return;
+        boolean added = false;
+        synchronized (openAuthors) {
+            Set<String> set = openAuthors.get(id);
+            if (set == null) openAuthors.put(id, set = Collections.synchronizedSet(new HashSet<>()));
+            if (ha != null) added |= set.add(ha);
+            if (hb != null) added |= set.add(hb);
+        }
+        // A row hidden before the post was known is shown again.
+        if (added) CountryFilter.countriesChanged();
+    }
+
+    /** Whether this author wrote the post (or the post it quotes) whose page is {@code screen} (null: the top screen). */
+    static boolean openPostAuthor(String handle, Context screen) {
+        String h = norm(handle);
+        if (h == null || openAuthors.isEmpty()) return false;
+        return openPostBy(screen != null ? activityOf(screen) : current(), h);
+    }
+
+    private static boolean openPostBy(Activity a, String h) {
+        Long open = app.morphe.extension.twitter.patches.MutedWords.openPostOf(a);
+        if (open == null) return false;
+        Set<String> set = openAuthors.get(open);
+        return set != null && set.contains(h);
+    }
+
     // endregion
 
     /**
@@ -327,6 +374,6 @@ public final class CountryExceptions {
         if (bool(Settings.COUNTRY_ALLOW_FOLLOWERS) && followers().contains(h)) return true;
         Activity a = screen != null ? activityOf(screen) : current();
         if (a == null) return false;
-        return isBookmarks(a) || h.equals(profileOwner(a));
+        return isBookmarks(a) || h.equals(profileOwner(a)) || openPostBy(a, h);
     }
 }

@@ -155,6 +155,7 @@ public class TimelineEntry {
         if (verdict == app.morphe.extension.twitter.core.PikoCore.UNKNOWN) return null;
         boolean hide = verdict == app.morphe.extension.twitter.core.PikoCore.HIDE;
         Object tweet = SponsoredPosts.takeEntryTweet();
+        SponsoredPosts.noteIfOpen(tweet);
         if (CORE_DIFF) {
             long start = System.nanoTime();
             if (moduleItem && moduleStarter.get() == null && MuteFeatures.hideUnfollowedThreads()) {
@@ -180,6 +181,7 @@ public class TimelineEntry {
             Boolean core = coreHides(entryId, starter, false);
             if (core != null) return core ? null : jsonTimelineEntry;
             Object tweet = SponsoredPosts.takeEntryTweet();
+            SponsoredPosts.noteIfOpen(tweet);
             if (isEntryIdRemove(entryId, tweet) || SponsoredPosts.shouldHide(tweet) || Withheld.hideEntry(entryId)) {
                 return null;
             }
@@ -198,6 +200,7 @@ public class TimelineEntry {
             Boolean core = coreHides(entryId, null, true);
             if (core != null) return core ? null : jsonTimelineModuleItem;
             Object tweet = SponsoredPosts.takeEntryTweet();
+            SponsoredPosts.noteIfOpen(tweet);
             if (moduleStarter.get() == null && MuteFeatures.hideUnfollowedThreads()) moduleStarter.set(new Object[]{authorUnfollowed(tweet), tweet});
             if (isEntryIdRemove(entryId, tweet) || SponsoredPosts.shouldHide(tweet) || Withheld.hideEntry(entryId)) {
                 return null;

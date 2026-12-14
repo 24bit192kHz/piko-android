@@ -6,6 +6,7 @@
 
 package app.morphe.extension.twitter.patches;
 
+import app.morphe.extension.twitter.patches.country.CountryExceptions;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -334,6 +335,16 @@ public final class MutedWords {
         }
     }
 
+    /** Whether a post page for this post is open. */
+    public static boolean isOpenPost(Long id) {
+        return !openPosts.isEmpty() && isOpen(id);
+    }
+
+    /** The post the given post page shows, or null (not a post page, or its post is unknown). */
+    public static Long openPostOf(Activity a) {
+        return a == null ? null : openPosts.get(a);
+    }
+
     /** Whether {@code row} shows a post whose own page is open (its action bar is inside the row). */
     public static boolean holdsOpenPost(View row) {
         if (row == null || openPosts.isEmpty()) return false;
@@ -371,6 +382,18 @@ public final class MutedWords {
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    /** The author's handle in the link a post page was opened with (x.com/<handle>/status/<id>), or null. */
+    private static String handleOfIntent(android.content.Intent intent) {
+        try {
+            android.net.Uri data = intent == null ? null : intent.getData();
+            if (data == null || data.getPathSegments().size() < 3) return null;
+            String h = data.getPathSegments().get(0);
+            return "i".equals(h) || "web".equals(h) || !"status".equals(data.getPathSegments().get(1)) ? null : h;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** Parse time (SponsoredPosts): the hide reason of a post with this text and id, or null. */
@@ -471,6 +494,7 @@ public final class MutedWords {
                         if (id != null) {
                             openPosts.put(a, id);
                             openPostsChanged();
+                            CountryExceptions.openPostLink(id, handleOfIntent(a.getIntent()));
                         }
                     }
                 }
