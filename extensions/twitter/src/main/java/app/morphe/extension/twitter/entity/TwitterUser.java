@@ -74,6 +74,24 @@ public class TwitterUser extends Debug {
         return v instanceof Integer ? (Integer) v : null;
     }
 
+    /** The display name. */
+    public String getName() throws Exception {
+        Object v = this.getField("getName");
+        return v == null ? null : v.toString();
+    }
+
+    /** The bio's text, or null when X did not send it. */
+    public String getDescription() throws Exception {
+        Object v = this.getField("getDescription");
+        return v == null ? null : v.toString();
+    }
+
+    /** The free-text location on the profile, or null. */
+    public String getLocation() throws Exception {
+        Object v = this.getField("getLocation");
+        return v == null ? null : v.toString();
+    }
+
     public long getId() throws Exception {
         return (long) this.getMethod("getId");
     }

@@ -82,3 +82,5 @@ TIMELINE_SECTION                android: section header
 LOGGING_SECTION                 android: section header
 BACKUP_SECTION                  android: section header
 NATIVE_SECTION                  android: section header
+HIDE_LGBT                       gap: LGBT filter (name, bio, location, text) not ported to iOS yet
+HIDE_LGBT_WORDS                 gap: LGBT filter word list not ported to iOS yet

@@ -91,6 +91,9 @@ public class Settings {
     public static final BooleanSetting AUTO_UPDATE = new BooleanSetting("auto_update", true);
     public static final BooleanSetting MUTE_SELECTION_MENU = new BooleanSetting("mute_selection_menu", true);
     public static final StringSetting MUTE_MUTED_WORDS = new StringSetting("mute_muted_words", "");
+    public static final BooleanSetting HIDE_LGBT = new BooleanSetting("hide_lgbt", true);
+    public static final StringSetting HIDE_LGBT_WORDS = new StringSetting("hide_lgbt_words",
+            "🏳️‍🌈, 🏳️‍⚧️, 🌈, ⚧, lgbt, lgbtq, lgbtq+, lgbtqia, lgbtqia+, lgbtqia2s+, lgbti, queer, gay, gays, lesbian, lesbians, bisexual, transgender, trans rights, trans women, trans men, transwomen, nonbinary, non-binary, enby, genderfluid, genderqueer, pansexual, asexual, two-spirit, drag queen, pride month, #pride, #pridemonth, #loveislove, love is love, they/them, she/they, he/they, she/her, he/him, xe/xem, مثليين, المثلية, مثلية, مجتمع الميم, عابر جنسيا, عابرة جنسيا");
     public static final String ADS_SHOW_HIDDEN_POSTS_LOG = "ads_show_hidden_posts_log";
 
     public static final BooleanSetting VID_NATIVE_DOWNLOADER = new BooleanSetting("vid_native_downloader", true);

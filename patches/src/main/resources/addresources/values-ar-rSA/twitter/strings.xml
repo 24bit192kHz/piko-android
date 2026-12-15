@@ -567,6 +567,10 @@ https://github.com/crimera/piko/blob/dev/docs/about_login_token_patch.md
     <string name="piko_mute_selection_x_failed">كُتمت في Piko فقط: تعذّر تحديث الكلمات المكتومة في X</string>
     <string name="piko_pref_mute_selection_menu">«كتم» في قائمة تحديد النص</string>
     <string name="piko_pref_mute_selection_menu_desc">حدّد كلمات في منشور واضغط «كتم»: تُخفى المنشورات التي تحويها فورًا (حتى المحمّلة مسبقًا)، وتُضاف الكلمات إلى الكلمات المكتومة في X أيضًا، وتعود إلى الخط الزمني.</string>
+    <string name="piko_pref_hide_lgbt">إخفاء محتوى المثليين</string>
+    <string name="piko_pref_hide_lgbt_desc">تُخفى المنشورات التي يحوي نصها أو اسم كاتبها أو نبذته أو موقعه كلمة أو رمزًا من القائمة أدناه، والاقتباسات منها، وحسابات سبق إخفاؤها. لا يستخدم إلا ما يرسله X أصلًا.</string>
+    <string name="piko_pref_hide_lgbt_words">كلمات ورموز المثليين</string>
+    <string name="piko_pref_hide_lgbt_words_desc">مفصولة بفواصل، وتُطابق في نص المنشور وأسماء الحسابات ونبذاتها ومواقعها.</string>
     <string name="piko_pref_mute_muted_words">الكلمات المكتومة (Piko)</string>
     <string name="piko_pref_mute_muted_words_desc">تُخفى المنشورات التي تحوي أيًا من هذه الكلمات، مفصولة بفواصل. حذف كلمة هنا لا يحذفها من الكلمات المكتومة في X.</string>
     <string name="piko_ni_button">غير مهتم بهذا المنشور</string>

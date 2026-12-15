@@ -420,7 +420,7 @@ public final class MutedWords {
      * (the focal post) is never hidden.
      */
     static void onBar(ViewGroup bar, Object tweet, boolean focal) {
-        boolean muted = !focal && tweet != null && active() && isMuted(tweet);
+        boolean muted = !focal && tweet != null && ((active() && isMuted(tweet)) || LgbtFilter.hidesRow(tweet));
         bar.setTag(TAG_MUTED, muted ? Boolean.TRUE : null);
         if (bar.getTag(TAG_ATTACH) == null) {
             if (!muted) return; // nothing to do until a muted post shows up here

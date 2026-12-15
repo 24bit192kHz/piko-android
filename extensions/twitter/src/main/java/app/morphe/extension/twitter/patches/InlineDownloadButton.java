@@ -68,7 +68,7 @@ public class InlineDownloadButton {
      */
     public static void onSetTweet(ViewGroup inlineActionBar) {
         boolean dislike = DislikeButton.enabled();
-        if (dislike || MutedWords.menuEnabled() || MutedWords.active()) {
+        if (dislike || MutedWords.menuEnabled() || MutedWords.active() || LgbtFilter.on()) {
             try {
                 // Now, while the row is bound: a muted post's row is hidden before it is drawn.
                 Object tweet = readField(inlineActionBar, getTweetFieldName());

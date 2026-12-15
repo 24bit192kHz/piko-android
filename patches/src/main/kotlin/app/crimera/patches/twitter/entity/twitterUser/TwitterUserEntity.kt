@@ -46,6 +46,9 @@ val twitterUserEntity =
                     GetLastUpdatedAtExtension,
                     GetUsernameExtension,
                     GetFriendshipExtension,
+                    GetNameExtension,
+                    GetDescriptionExtension,
+                    GetLocationExtension,
                 )
 
             TwitterUserToStringFingerprint.apply {

@@ -380,6 +380,20 @@ public class ScreenBuilder {
                     )
             );
             addPreference(category,
+                    helper.switchPreference(
+                            str("piko_pref_hide_lgbt"),
+                            str("piko_pref_hide_lgbt_desc"),
+                            Settings.HIDE_LGBT
+                    )
+            );
+            addPreference(category,
+                    helper.editTextPreference(
+                            str("piko_pref_hide_lgbt_words"),
+                            str("piko_pref_hide_lgbt_words_desc"),
+                            Settings.HIDE_LGBT_WORDS
+                    )
+            );
+            addPreference(category,
                     helper.editTextPreference(
                             str("piko_pref_mute_muted_quotes"),
                             str("piko_pref_mute_muted_quotes_desc"),

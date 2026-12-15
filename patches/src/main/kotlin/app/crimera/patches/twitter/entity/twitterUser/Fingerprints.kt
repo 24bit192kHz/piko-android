@@ -20,6 +20,9 @@ val STRING_LIST =
         ", lastUpdated=",
         ", username='",
         ", friendship=",
+        ", name='",
+        "', profileDescription=",
+        ", location='",
     )
 
 internal object GetStatusCountExtension : Fingerprint(
@@ -60,6 +63,21 @@ internal object GetUsernameExtension : Fingerprint(
 internal object GetFriendshipExtension : Fingerprint(
     definingClass = ENTITY_CLASS,
     name = "getFriendship",
+)
+
+internal object GetNameExtension : Fingerprint(
+    definingClass = ENTITY_CLASS,
+    name = "getName",
+)
+
+internal object GetDescriptionExtension : Fingerprint(
+    definingClass = ENTITY_CLASS,
+    name = "getDescription",
+)
+
+internal object GetLocationExtension : Fingerprint(
+    definingClass = ENTITY_CLASS,
+    name = "getLocation",
 )
 
 object TwitterUserToStringFingerprint : Fingerprint(

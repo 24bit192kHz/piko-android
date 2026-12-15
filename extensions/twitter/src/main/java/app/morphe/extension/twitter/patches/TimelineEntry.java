@@ -156,6 +156,7 @@ public class TimelineEntry {
         boolean hide = verdict == app.morphe.extension.twitter.core.PikoCore.HIDE;
         Object tweet = SponsoredPosts.takeEntryTweet();
         SponsoredPosts.noteIfOpen(tweet);
+        if (!hide && SponsoredPosts.hidesAfterCore(tweet)) return true;
         if (CORE_DIFF) {
             long start = System.nanoTime();
             if (moduleItem && moduleStarter.get() == null && MuteFeatures.hideUnfollowedThreads()) {

@@ -599,6 +599,10 @@ It's recommended to read this before using this feature. It includes some import
     <string name="piko_mute_selection_x_failed">Muted in Piko only: X\'s muted words couldn\'t be updated</string>
     <string name="piko_pref_mute_selection_menu">\"Mute\" in the text selection menu</string>
     <string name="piko_pref_mute_selection_menu_desc">Select words in a post and tap Mute: posts containing them are hidden at once (also those already loaded), the words are added to X\'s muted words too, and you are back on the timeline.</string>
+    <string name="piko_pref_hide_lgbt">Hide LGBT content</string>
+    <string name="piko_pref_hide_lgbt_desc">Hides posts whose text, or author\'s name, bio or location, holds a word or emoji of the list below, quotes of them, and authors caught before. Uses only what X already sends.</string>
+    <string name="piko_pref_hide_lgbt_words">LGBT words and emoji</string>
+    <string name="piko_pref_hide_lgbt_words_desc">Comma separated; matched in post text and in authors\' names, bios and locations.</string>
     <string name="piko_pref_mute_muted_words">Muted words (Piko)</string>
     <string name="piko_pref_mute_muted_words_desc">Posts containing any of these words are hidden; comma separated. Removing a word here leaves it in X\'s muted words.</string>
     <string name="piko_ni_button">Not interested in this post</string>

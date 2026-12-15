@@ -236,6 +236,7 @@ public class SponsoredPosts {
                     if (q != null) reason = "Quote: " + q;
                 }
             }
+            if (reason == null) reason = lgbtReason(jsonApiTweet, quoted, id);
             if (reason != null) {
                 if (id != null) MuteFeatures.rememberHidden(id);
                 logHidden(reason, jsonApiTweet);
@@ -245,6 +246,37 @@ public class SponsoredPosts {
             PikoUtils.logger(ex);
         }
         return false;
+    }
+
+    private static String lgbtReason(Object tweet, Object quoted, Long id) throws Exception {
+        if (!LgbtFilter.on() || MutedWords.isOpenPost(id)) return null;
+        String reason = LgbtFilter.reasonFor(getText(tweet), getAuthor(tweet));
+        if (reason == null && quoted != null) {
+            String q = LgbtFilter.reasonFor(getText(quoted), getAuthor(quoted));
+            if (q != null) reason = "Quote: " + q;
+        }
+        return reason;
+    }
+
+    /**
+     * For an entry the Rust core keeps ({@link #takeEntryTweet()} just returned its post): the
+     * rules the core does not know (the LGBT filter) decide too.
+     */
+    public static boolean hidesAfterCore(Object tweet) {
+        Object quoted = parseState.get().quoted;
+        if (tweet == null || !LgbtFilter.on()) return false;
+        try {
+            if (app.morphe.extension.twitter.patches.country.CountryExceptions.onBookmarks()) return false;
+            Long id = getId(tweet);
+            String reason = lgbtReason(tweet, quoted, id);
+            if (reason == null) return false;
+            if (id != null) MuteFeatures.rememberHidden(id);
+            logHidden(reason, tweet);
+            return true;
+        } catch (Throwable t) {
+            PikoUtils.logger(t);
+            return false;
+        }
     }
 
     /** The author, with whether they follow you (X sends it with every user), for the country filter's exceptions. */
